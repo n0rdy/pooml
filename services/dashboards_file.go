@@ -85,7 +85,6 @@ func (q *SQLText) UnmarshalJSON(data []byte) error {
 
 const (
 	dashboardFileFormat = 1
-	maxImportPanels     = 100
 	showAsAuto          = "auto" // metrics panels: pick line/bar/stat from the result shape
 )
 
@@ -94,6 +93,8 @@ var (
 	// ErrOrderChanged: the caller's view of the order is stale (another tab
 	// moved or deleted a panel), so the move it asked for is not the one it saw.
 	ErrOrderChanged = errors.New("the panel order changed elsewhere")
+	// ErrNotSource: Replace is only for the dashboard a file was exported from.
+	ErrNotSource = errors.New("this file was not exported from the dashboard it would replace")
 )
 
 // ParseDashboardFile is strict about unknown fields: a typo in a hand-edited
@@ -123,9 +124,8 @@ func ParseDashboardFile(data []byte) (DashboardFile, error) {
 	if err := validateDashboardType(f.Type); err != nil {
 		return f, &FieldError{"type", err}
 	}
-	if len(f.Panels) > maxImportPanels {
-		return f, fmt.Errorf("%d panels is more than the %d an import takes", len(f.Panels), maxImportPanels)
-	}
+	// no panel-count cap: the UI has none, and a dashboard must be able to
+	// import its own export. The 1 MiB request cap bounds the work.
 	for i := range f.Panels {
 		pf := &f.Panels[i]
 		if pf.Width == 0 {
@@ -229,6 +229,7 @@ func (s *DashboardsService) ImportDashboard(ctx context.Context, f DashboardFile
 	defer tx.Rollback()
 
 	id := replaceID
+	var oldPanelsUpTo int64
 	if replaceID == 0 {
 		res, err := tx.ExecContext(ctx,
 			"INSERT INTO dashboards (name, type, description, created_at) VALUES (?, ?, ?, ?)",
@@ -240,21 +241,27 @@ func (s *DashboardsService) ImportDashboard(ctx context.Context, f DashboardFile
 			return 0, err
 		}
 	} else {
-		var dtype string
-		if err := tx.QueryRowContext(ctx, "SELECT type FROM dashboards WHERE id = ?", replaceID).Scan(&dtype); err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				return 0, errors.New("the dashboard to replace no longer exists")
-			}
+		// checked HERE, inside the transaction, not only by the caller: ids are
+		// reused, so between a caller's check and this write the id could have
+		// become another dashboard. Only the file's own source is replaced.
+		cur, err := getDashboard(ctx, tx, replaceID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, errors.New("the dashboard to replace no longer exists")
+		}
+		if err != nil {
 			return 0, err
 		}
-		if dtype != f.Type {
-			return 0, fmt.Errorf("can't replace a %s dashboard with a %s one", dtype, f.Type)
+		if cur.Type != f.Type {
+			return 0, fmt.Errorf("can't replace a %s dashboard with a %s one", cur.Type, f.Type)
+		}
+		if !f.Matches(cur) {
+			return 0, ErrNotSource
 		}
 		if _, err := tx.ExecContext(ctx, "UPDATE dashboards SET name = ?, description = ? WHERE id = ?",
 			f.Name, strings.TrimSpace(f.Description), replaceID); err != nil {
 			return 0, nameTaken(err, f.Name)
 		}
-		if _, err := tx.ExecContext(ctx, "DELETE FROM dashboard_panels WHERE dashboard_id = ?", replaceID); err != nil {
+		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(id), 0) FROM dashboard_panels").Scan(&oldPanelsUpTo); err != nil {
 			return 0, err
 		}
 	}
@@ -266,21 +273,32 @@ func (s *DashboardsService) ImportDashboard(ctx context.Context, f DashboardFile
 			return 0, err
 		}
 	}
+	if replaceID != 0 {
+		// the old panels go AFTER the new ones are in. SQLite hands a freed id
+		// out again once it is the highest: deleting first gave the new panels
+		// the old ids, and a stale tab's Edit or Delete then hit a different panel.
+		if _, err := tx.ExecContext(ctx, "DELETE FROM dashboard_panels WHERE dashboard_id = ? AND id <= ?", replaceID, oldPanelsUpTo); err != nil {
+			return 0, err
+		}
+	}
 	return id, tx.Commit()
 }
 
 // DuplicateDashboard copies panels verbatim, without revalidating: a panel the
 // validator has since tightened against stays as broken as its original.
 func (s *DashboardsService) DuplicateDashboard(ctx context.Context, id int64) (int64, error) {
-	d, err := s.GetDashboard(ctx, id)
-	if err != nil {
-		return 0, err
-	}
 	tx, err := s.metaDB.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
 	}
 	defer tx.Rollback()
+
+	// the source is read in the same transaction that copies its panels: read
+	// before it, a rename, replace or delete in between gave a mismatched copy
+	d, err := getDashboard(ctx, tx, id)
+	if err != nil {
+		return 0, err
+	}
 
 	// inside the (immediate) tx, so the name stays free until the insert
 	name, err := freeName(ctx, tx, func(n int) string { return copyName(d.Name, n) })

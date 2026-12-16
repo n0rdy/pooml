@@ -197,8 +197,14 @@ func (s *DashboardsService) ListDashboards(ctx context.Context) ([]Dashboard, er
 }
 
 func (s *DashboardsService) GetDashboard(ctx context.Context, id int64) (Dashboard, error) {
+	return getDashboard(ctx, s.metaDB, id)
+}
+
+// getDashboard reads through q, so a transaction can read the row it is
+// about to change (sql.ErrNoRows when it is gone).
+func getDashboard(ctx context.Context, q rowQuerier, id int64) (Dashboard, error) {
 	var d Dashboard
-	err := s.metaDB.QueryRowContext(ctx,
+	err := q.QueryRowContext(ctx,
 		"SELECT id, name, type, COALESCE(description, ''), created_at FROM dashboards WHERE id = ?", id).
 		Scan(&d.ID, &d.Name, &d.Type, &d.Description, &d.CreatedAt)
 	return d, err

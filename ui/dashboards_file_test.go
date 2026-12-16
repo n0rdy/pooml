@@ -202,8 +202,12 @@ func TestDashboardImportFlow(t *testing.T) {
 	if resp.StatusCode != http.StatusOK || !strings.Contains(page, `name="name" value="shop (2)"`) {
 		t.Fatalf("second import of the same file = %d, want a suggested free name", resp.StatusCode)
 	}
+	// an explicit value both ways: a bare aria-invalid tells a screen reader nothing
+	if !strings.Contains(page, `aria-invalid="false"`) {
+		t.Error("a name field with no error should say aria-invalid=\"false\"")
+	}
 	resp, page = imp("", map[string]string{"mode": "new", "name": "SHOP", "json": exported})
-	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(page, `a dashboard named "SHOP" already exists. Pick another.`) || !strings.Contains(page, `aria-invalid`) {
+	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(page, `a dashboard named "SHOP" already exists. Pick another.`) || !strings.Contains(page, `aria-invalid="true"`) {
 		t.Errorf("taken name = %d: want the reason beside the field", resp.StatusCode)
 	}
 	resp, _ = imp("", map[string]string{"mode": "new", "name": "shop (2)", "json": exported})
@@ -362,7 +366,7 @@ func TestDashboardCreateAndRename(t *testing.T) {
 	raw, _ := io.ReadAll(r.Body)
 	r.Body.Close()
 	page = html.UnescapeString(string(raw))
-	if r.StatusCode != http.StatusBadRequest || !strings.Contains(page, `a dashboard named "ERRORS" already exists`) || !strings.Contains(page, `name="name" value="ERRORS"`) || !strings.Contains(page, `value="typed"`) {
+	if r.StatusCode != http.StatusBadRequest || !strings.Contains(page, `a dashboard named "ERRORS" already exists`) || !strings.Contains(page, `name="name" value="ERRORS"`) || !strings.Contains(page, `value="typed"`) || !strings.Contains(page, `aria-invalid="true"`) {
 		t.Errorf("rename onto a taken name = %d", r.StatusCode)
 	}
 	if _, page = cl.get(shop); !strings.Contains(page, "<title>Shop overview · pooml</title>") {

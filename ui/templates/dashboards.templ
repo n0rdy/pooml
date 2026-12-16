@@ -298,7 +298,7 @@ templ importNameField(c ImportChoice, label string) {
 			value={ c.NewName }
 			maxlength="100"
 			required
-			aria-invalid?={ c.NameErr != "" }
+			aria-invalid={ fmt.Sprint(c.NameErr != "") }
 			class={ "input input-bordered input-sm w-full max-w-sm", templ.KV("input-error", c.NameErr != "") }
 		/>
 		if c.NameErr != "" {
@@ -345,7 +345,7 @@ templ DashboardHeader(d services.Dashboard, edit *DashboardEdit, csrfToken strin
 						maxlength="100"
 						required
 						autofocus
-						aria-invalid?={ edit.Err != "" }
+						aria-invalid={ fmt.Sprint(edit.Err != "") }
 						class={ "input input-bordered input-sm w-64", templ.KV("input-error", edit.Err != "") }
 					/>
 				</label>

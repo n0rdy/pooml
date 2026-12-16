@@ -153,7 +153,6 @@ func TestParseDashboardFile(t *testing.T) {
 		"bad type":        `{"pooml_dashboard": 1, "name": "n", "type": "traces", "panels": []}`,
 		"empty name":      `{"pooml_dashboard": 1, "name": " ", "type": "logs", "panels": []}`,
 		"not json":        `name: n`,
-		"too many panels": `{"pooml_dashboard": 1, "name": "n", "type": "metrics", "panels": [` + strings.Repeat(`{"title":"t","query":"q"},`, maxImportPanels) + `{"title":"t","query":"q"}]}`,
 	} {
 		if _, err := ParseDashboardFile([]byte(in)); err == nil {
 			t.Errorf("%s: accepted", name)
@@ -248,6 +247,42 @@ func TestExportImportRoundTrip(t *testing.T) {
 	if d.Name != "renamed" || panelTitles(t, s, id) != "third" {
 		t.Errorf("replace result: %q, panels %s", d.Name, panelTitles(t, s, id))
 	}
+	// the replaced panels' ids are gone for good: the new panels got higher
+	// ones, so a stale tab still holding an old id cannot touch a new panel
+	replaced, _ := s.ListPanels(ctx, id)
+	for _, old := range panels {
+		if replaced[0].ID <= old.ID {
+			t.Errorf("replace reused panel id %d (old ids went up to %d)", replaced[0].ID, old.ID)
+		}
+		if _, err := s.GetPanel(ctx, id, old.ID); !errors.Is(err, sql.ErrNoRows) {
+			t.Errorf("old panel %d still resolves after replace: %v", old.ID, err)
+		}
+		stale := old
+		stale.Title, stale.Query = "from a stale tab", "SELECT * FROM logs ORDER BY timestamp DESC LIMIT 1"
+		if err := s.UpdatePanel(ctx, stale); err == nil {
+			t.Errorf("a stale edit of panel %d landed on something", old.ID)
+		}
+		s.DeletePanel(ctx, id, old.ID)
+	}
+	if got := panelTitles(t, s, id); got != "third" {
+		t.Errorf("stale edits or deletes reached the replaced dashboard: %s", got)
+	}
+
+	// replace is only for the dashboard the file was exported from, and the
+	// service checks that itself, inside its transaction
+	notSource := parsed
+	notSource.ExportedFrom = &DashboardSource{ID: id, CreatedAt: parsed.ExportedFrom.CreatedAt + 1} // same id, another dashboard
+	if _, err := s.ImportDashboard(ctx, notSource, id); !errors.Is(err, ErrNotSource) {
+		t.Errorf("replace by a file from another dashboard with the same id = %v, want ErrNotSource", err)
+	}
+	notSource.ExportedFrom = nil
+	if _, err := s.ImportDashboard(ctx, notSource, id); !errors.Is(err, ErrNotSource) {
+		t.Errorf("replace by a file with no source = %v, want ErrNotSource", err)
+	}
+	if d, _ := s.GetDashboard(ctx, id); d.Name != "renamed" || panelTitles(t, s, id) != "third" {
+		t.Error("a refused replace changed the dashboard")
+	}
+
 	// a replace cannot take another dashboard's name, and then changes nothing
 	parsed.Name = "D Reordered"
 	if _, err := s.ImportDashboard(ctx, parsed, id); !errors.As(err, &taken) {
@@ -444,6 +479,15 @@ func TestDuplicateDashboard(t *testing.T) {
 		t.Errorf("copy order = %s, want b,a", got)
 	}
 
+	// a copy of something that is gone is refused, and leaves nothing behind
+	before, _ := s.ListDashboards(ctx)
+	if _, err := s.DuplicateDashboard(ctx, 999999); !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("duplicate of a missing dashboard = %v, want sql.ErrNoRows", err)
+	}
+	if after, _ := s.ListDashboards(ctx); len(after) != len(before) {
+		t.Error("duplicating a missing dashboard created an empty copy")
+	}
+
 	long := strings.Repeat("é", 50) // 100 bytes
 	if got := copyName(long, 1); len(got) > 100 || !strings.HasSuffix(got, " (copy)") || !strings.HasPrefix(got, "éé") {
 		t.Errorf("copyName(long) = %q (%d bytes)", got, len(got))
@@ -592,5 +636,98 @@ func TestDashboardNamesAreUnique(t *testing.T) {
 	}
 	if got, _ := s.FreeDashboardName(ctx, long); len(got) > 100 || !strings.HasSuffix(got, " (2)") {
 		t.Errorf("suggestion for a full-length name: %q (%d bytes)", got, len(got))
+	}
+}
+
+// Import has no panel limit of its own: the UI has none, so a dashboard must
+// be able to import its own export whatever its size.
+func TestLargeDashboardRoundTrips(t *testing.T) {
+	pools := newTestPools(t)
+	s := NewDashboardsService(pools.Meta)
+	ctx := context.Background()
+	const n = 150
+	id, err := s.CreateDashboard(ctx, "big", "metrics", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range n {
+		if err := s.CreatePanel(ctx, Panel{DashboardID: id, Title: fmt.Sprintf("p%d", i+1), Query: "SELECT COUNT(*) FROM metrics", Width: 1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exported, err := s.ExportDashboard(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	WriteDashboardFile(&buf, exported)
+	parsed, err := ParseDashboardFile(buf.Bytes())
+	if err != nil {
+		t.Fatalf("a dashboard's own export does not parse: %v", err)
+	}
+	parsed.Name = "big again"
+	copyID, err := s.ImportDashboard(ctx, parsed, 0)
+	if err != nil {
+		t.Fatalf("a dashboard's own export does not import: %v", err)
+	}
+	if got, _ := s.ListPanels(ctx, copyID); len(got) != n || got[0].Title != "p1" || got[n-1].Title != fmt.Sprintf("p%d", n) {
+		t.Errorf("imported %d panels, want %d in order", len(got), n)
+	}
+}
+
+// SQLite hands a freed row id out again once it is the highest. Replace used
+// to delete the old panels first, so on a dashboard holding the newest panels
+// the new ones took the SAME ids, and a tab opened before the replace then
+// edited or deleted a different panel.
+func TestReplaceDoesNotReusePanelIDs(t *testing.T) {
+	pools := newTestPools(t)
+	s := NewDashboardsService(pools.Meta)
+	ctx := context.Background()
+	id := newDashboardWithPanels(t, s, "metrics", "old A", "old B", "old C") // the only panels: ids 1..3 are the highest
+	old, _ := s.ListPanels(ctx, id)
+
+	f, err := s.ExportDashboard(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Panels = []PanelFile{
+		{Title: "new X", Query: "SELECT COUNT(*) FROM metrics", Width: 1},
+		{Title: "new Y", Query: "SELECT COUNT(*) FROM metrics", Width: 1},
+		{Title: "new Z", Query: "SELECT COUNT(*) FROM metrics", Width: 1},
+	}
+	if _, err := s.ImportDashboard(ctx, f, id); err != nil {
+		t.Fatal(err)
+	}
+	fresh, _ := s.ListPanels(ctx, id)
+	if panelTitles(t, s, id) != "new X,new Y,new Z" {
+		t.Fatalf("replace result: %s", panelTitles(t, s, id))
+	}
+	for _, n := range fresh {
+		for _, o := range old {
+			if n.ID == o.ID {
+				t.Errorf("new panel %q took the id of old panel %q (%d)", n.Title, o.Title, o.ID)
+			}
+		}
+	}
+	// what the stale tab does: delete "old B" by its id, save an edit of "old A"
+	if err := s.DeletePanel(ctx, id, old[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	stale := old[0]
+	stale.Title = "edited in a stale tab"
+	if err := s.UpdatePanel(ctx, stale); err == nil {
+		t.Error("a stale edit found a panel to change")
+	}
+	if got := panelTitles(t, s, id); got != "new X,new Y,new Z" {
+		t.Errorf("a stale tab changed the replaced dashboard: %s", got)
+	}
+	// replacing again and again keeps moving forward, never back onto a used id
+	second, _ := s.ExportDashboard(ctx, id)
+	if _, err := s.ImportDashboard(ctx, second, id); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := s.ListPanels(ctx, id)
+	if again[0].ID <= fresh[len(fresh)-1].ID || len(again) != 3 {
+		t.Errorf("second replace: ids from %d, want above %d, %d panels", again[0].ID, fresh[len(fresh)-1].ID, len(again))
 	}
 }
