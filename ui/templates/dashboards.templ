@@ -2,6 +2,7 @@ package templates
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/n0rdy/pooml/services"
 )
@@ -45,15 +46,23 @@ type ChartDataset struct {
 	Color string `json:"color,omitempty"`
 }
 
-templ DashboardsListPage(dashboards []services.Dashboard, errMsg string, csrfToken string) {
+// touchTarget gives btn-sm (32px) a 44px hit area on touch screens.
+const touchTarget = "pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+
+// NewDashboard is the create form as typed, shown again when it is refused.
+type NewDashboard struct {
+	Name, Type, Description string
+}
+
+templ DashboardsListPage(dashboards []services.Dashboard, errMsg string, draft NewDashboard, csrfToken string) {
 	@Shell("dashboards · pooml", "dashboards", csrfToken) {
 		<div class="max-w-3xl mx-auto flex flex-col gap-6">
 			<div class="card bg-base-100">
 				<div class="card-body py-4 gap-3">
-					<h2 class="card-title">Dashboards</h2>
-					if errMsg != "" {
-						<div role="alert" class="alert alert-error text-sm">{ errMsg }</div>
-					}
+					<div class="flex items-center justify-between gap-2">
+						<h2 class="card-title">Dashboards</h2>
+						<a href="/dashboards/import" class={ btnSecondary, touchTarget }>Import</a>
+					</div>
 					if len(dashboards) == 0 {
 						<p class="text-sm opacity-60 italic">
 							No dashboards yet. A dashboard shows one signal - logs or metrics - and every
@@ -74,24 +83,29 @@ templ DashboardsListPage(dashboards []services.Dashboard, errMsg string, csrfTok
 							}
 						</ul>
 					}
-					<form method="post" action="/dashboards" class="flex gap-2 items-end flex-wrap border-t border-base-content/10 pt-3">
+					<form method="post" action="/dashboards" class="flex flex-col gap-2 border-t border-base-content/10 pt-3">
 						<input type="hidden" name="csrf_token" value={ csrfToken }/>
-						<label class="flex flex-col gap-1">
-							<span class="text-sm opacity-80">Name</span>
-							<input type="text" name="name" placeholder="shop overview" class="input input-bordered input-sm" maxlength="100" required/>
-						</label>
-						<label class="flex flex-col gap-1">
-							<span class="text-sm opacity-80">Shows</span>
-							<div class="join">
-								<input class="join-item btn btn-sm" type="radio" name="type" value="metrics" aria-label="metrics" checked/>
-								<input class="join-item btn btn-sm" type="radio" name="type" value="logs" aria-label="logs"/>
-							</div>
-						</label>
-						<label class="flex flex-col gap-1 flex-1 min-w-40">
-							<span class="text-sm opacity-80">Description (optional)</span>
-							<input type="text" name="description" class="input input-bordered input-sm w-full"/>
-						</label>
-						<button type="submit" class="btn btn-primary btn-sm">Create</button>
+						if errMsg != "" {
+							<div role="alert" class="alert alert-error text-sm">{ errMsg }</div>
+						}
+						<div class="flex gap-2 items-end flex-wrap">
+							<label class="flex flex-col gap-1">
+								<span class="text-sm opacity-80">Name</span>
+								<input type="text" name="name" value={ draft.Name } placeholder="shop overview" class="input input-bordered input-sm" maxlength="100" required/>
+							</label>
+							<label class="flex flex-col gap-1">
+								<span class="text-sm opacity-80">Shows</span>
+								<div class="join">
+									<input class="join-item btn btn-sm" type="radio" name="type" value="metrics" aria-label="metrics" checked?={ draft.Type != "logs" }/>
+									<input class="join-item btn btn-sm" type="radio" name="type" value="logs" aria-label="logs" checked?={ draft.Type == "logs" }/>
+								</div>
+							</label>
+							<label class="flex flex-col gap-1 flex-1 min-w-40">
+								<span class="text-sm opacity-80">Description (optional)</span>
+								<input type="text" name="description" value={ draft.Description } class="input input-bordered input-sm w-full"/>
+							</label>
+							<button type="submit" class="btn btn-primary btn-sm">Create</button>
+						</div>
 					</form>
 				</div>
 			</div>
@@ -99,9 +113,253 @@ templ DashboardsListPage(dashboards []services.Dashboard, errMsg string, csrfTok
 	}
 }
 
-templ DashboardPage(d services.Dashboard, panels []services.Panel, metricNames []string, errMsg string, csrfToken string) {
-	@Shell(d.Name+" · pooml", "dashboards", csrfToken) {
-		<div class="max-w-7xl mx-auto flex flex-col gap-4">
+// ImportDraft is a failed import handed back for fixing: its text, and the
+// 1-based lines the error is about (0 = the error has no place in the file).
+type ImportDraft struct {
+	Text           string
+	ErrFrom, ErrTo int
+}
+
+// rows grows the paste box to fit a draft, within reason.
+func (d ImportDraft) rows() string {
+	return fmt.Sprint(min(max(strings.Count(d.Text, "\n")+2, 10), 24))
+}
+
+// DashboardImportPage is its own page so Import is the one primary action in
+// view, and an error sits right above the text it is about.
+templ DashboardImportPage(errMsg string, draft ImportDraft, importMaxBytes int64, csrfToken string) {
+	@Shell("import dashboard · pooml", "dashboards", csrfToken) {
+		<div class="max-w-3xl mx-auto flex flex-col gap-6">
+			<div class="card bg-base-100">
+				<div class="card-body py-4 gap-3">
+					<a href="/dashboards" class="link link-hover text-sm opacity-80 self-start">← All dashboards</a>
+					<h2 class="card-title">Import a dashboard</h2>
+					<p class="text-sm opacity-80">
+						Takes the JSON file a dashboard's Export gives you. Panels appear in the file's order.
+					</p>
+					<form
+						id="import-form"
+						method="post"
+						action="/dashboards/import"
+						enctype="multipart/form-data"
+						class="flex flex-col gap-3"
+						data-max-bytes={ fmt.Sprint(importMaxBytes) }
+					>
+						<input type="hidden" name="csrf_token" value={ csrfToken }/>
+						<label class="flex flex-col gap-1">
+							<span class="text-sm opacity-80">File</span>
+							<input type="file" name="file" accept=".json,application/json" class="file-input file-input-bordered file-input-sm w-full"/>
+						</label>
+						<div class="flex flex-col gap-1">
+							<label for="import-json" class="text-sm opacity-80">Or paste the JSON</label>
+							if errMsg != "" {
+								<div role="alert" class="alert alert-error text-sm">{ errMsg }</div>
+							}
+							<textarea
+								id="import-json"
+								name="json"
+								rows={ draft.rows() }
+								wrap="off"
+								spellcheck="false"
+								class="textarea textarea-bordered w-full font-mono text-sm"
+								placeholder={ `{"pooml_dashboard": 1, "name": "...", "type": "metrics", "panels": [...]}` }
+								data-err-from={ fmt.Sprint(draft.ErrFrom) }
+								data-err-to={ fmt.Sprint(draft.ErrTo) }
+							>{ draft.Text }</textarea>
+						</div>
+						<p role="alert" class="import-too-big hidden text-sm text-error">
+							That is over the 1 MiB an import takes. A dashboard file is a few KB, so this is probably the wrong file.
+						</p>
+						<div class="flex gap-2">
+							<button type="submit" class="btn btn-primary btn-sm">Import</button>
+							<a href="/dashboards" class="btn btn-ghost btn-sm">Cancel</a>
+						</div>
+					</form>
+				</div>
+			</div>
+		</div>
+		@importFormScript()
+	}
+}
+
+// importFormScript does two things for the import form. It stops an oversized
+// import in the browser (a courtesy: bodyLimit is the enforcement), and it
+// selects the lines a failed import's error is about.
+templ importFormScript() {
+	<script nonce={ templ.GetNonce(ctx) }>
+		(() => {
+			const form = document.getElementById("import-form");
+			const max = Number(form.dataset.maxBytes);
+			const warning = form.querySelector(".import-too-big");
+			const fits = () => {
+				const file = form.elements.file.files[0];
+				const size = (file ? file.size : 0) + new Blob([form.elements.json.value]).size;
+				warning.classList.toggle("hidden", size <= max);
+				return size <= max;
+			};
+			form.elements.file.addEventListener("change", fits);
+			form.addEventListener("submit", (e) => { if (!fits()) e.preventDefault(); });
+
+			// a failed import comes back with the lines its error is about:
+			// select them, so the mistake is where the caret already is
+			const box = form.elements.json;
+			const from = Number(box.dataset.errFrom), to = Number(box.dataset.errTo);
+			if (from > 0) {
+				const lines = box.value.split("\n");
+				const offset = (n) => lines.slice(0, n).reduce((sum, l) => sum + l.length + 1, 0);
+				box.focus({ preventScroll: true });
+				box.setSelectionRange(offset(from - 1), Math.min(offset(to) - 1, box.value.length));
+				// wrap="off" makes every line one row, so this is exact
+				box.scrollTop = Math.max(0, (from - 1) * parseFloat(getComputedStyle(box).lineHeight) - box.clientHeight / 3);
+				box.scrollIntoView({ block: "center" });
+			}
+		})();
+	</script>
+}
+
+// ImportChoice is an import that cannot just go ahead: the file was exported
+// from a dashboard still here (Source), or its name is taken (NameHolder).
+type ImportChoice struct {
+	File         services.DashboardFile
+	Source       *services.Dashboard
+	SourcePanels int
+	NameHolder   *services.Dashboard
+	NewName      string // a free name to import under
+	NameErr      string // why the last chosen name was refused
+	Raw          string
+}
+
+// DashboardImportChoicePage: with a Source, Replace is the one filled button
+// and keeping both is the bordered alternative. Without one there is nothing
+// to replace, so importing under another name is the primary action.
+templ DashboardImportChoicePage(c ImportChoice, csrfToken string) {
+	@Shell("import dashboard · pooml", "dashboards", csrfToken) {
+		<div class="max-w-3xl mx-auto flex flex-col gap-6">
+			<div class="card bg-base-100">
+				<div class="card-body py-4 gap-3">
+					<a href="/dashboards/import" class="link link-hover text-sm opacity-80 self-start">← Back to import</a>
+					<h2 class="card-title">Import "{ c.File.Name }"</h2>
+					if c.Source != nil {
+						<p class="text-sm">
+							This file was exported from
+							<a href={ templ.SafeURL(fmt.Sprintf("/dashboards/%d", c.Source.ID)) } class="link font-semibold" target="_blank">{ c.Source.Name }</a>,
+							which is still here with { panelCount(c.SourcePanels) }.
+						</p>
+						<form method="post" action="/dashboards/import" enctype="multipart/form-data" class="flex flex-col gap-2 rounded-box border border-error/40 p-3">
+							<input type="hidden" name="csrf_token" value={ csrfToken }/>
+							<textarea name="json" class="hidden">{ c.Raw }</textarea>
+							<span class="text-sm font-semibold">Replace it</span>
+							<p class="text-sm opacity-80">
+								It keeps its address and takes the file's name, description and { panelCount(len(c.File.Panels)) }.
+								Its current { panelCount(c.SourcePanels) } will be gone, and that can't be undone. You can
+								<a href={ templ.SafeURL(fmt.Sprintf("/dashboards/%d/export", c.Source.ID)) } class="link">download the current one first</a>.
+							</p>
+							<div><button type="submit" name="mode" value="replace" class="btn btn-error btn-sm">Replace "{ c.Source.Name }"</button></div>
+						</form>
+						<form method="post" action="/dashboards/import" enctype="multipart/form-data" class="flex flex-col gap-2 rounded-box border border-base-content/15 p-3">
+							<input type="hidden" name="csrf_token" value={ csrfToken }/>
+							<textarea name="json" class="hidden">{ c.Raw }</textarea>
+							<span class="text-sm font-semibold">Or keep both</span>
+							@importNameField(c, "Name for the new dashboard")
+							<div><button type="submit" name="mode" value="new" class={ btnSecondary }>Import as a new dashboard</button></div>
+						</form>
+					} else {
+						<p class="text-sm">
+							if c.NameHolder != nil {
+								A dashboard named
+								<a href={ templ.SafeURL(fmt.Sprintf("/dashboards/%d", c.NameHolder.ID)) } class="link font-semibold" target="_blank">{ c.NameHolder.Name }</a>
+								is already here, and names are unique. Import this one under another name.
+							} else {
+								Choose a name for it.
+							}
+						</p>
+						<form method="post" action="/dashboards/import" enctype="multipart/form-data" class="flex flex-col gap-3">
+							<input type="hidden" name="csrf_token" value={ csrfToken }/>
+							<textarea name="json" class="hidden">{ c.Raw }</textarea>
+							@importNameField(c, "Name")
+							<div class="flex gap-2">
+								<button type="submit" name="mode" value="new" class="btn btn-primary btn-sm">Import</button>
+								<a href="/dashboards" class="btn btn-ghost btn-sm">Cancel</a>
+							</div>
+						</form>
+					}
+				</div>
+			</div>
+		</div>
+	}
+}
+
+templ importNameField(c ImportChoice, label string) {
+	<label class="flex flex-col gap-1">
+		<span class="text-sm opacity-80">{ label }</span>
+		<input
+			type="text"
+			name="name"
+			value={ c.NewName }
+			maxlength="100"
+			required
+			aria-invalid?={ c.NameErr != "" }
+			class={ "input input-bordered input-sm w-full max-w-sm", templ.KV("input-error", c.NameErr != "") }
+		/>
+		if c.NameErr != "" {
+			<span role="alert" class="text-sm text-error">{ c.NameErr }. Pick another.</span>
+		}
+	</label>
+}
+
+// panelSource is what the panel runs: its quick query when it has one (the
+// stored SQL is then only a snapshot), else its SQL.
+func panelSource(p services.Panel) string {
+	if p.DSL != "" {
+		return p.DSL
+	}
+	return p.Query
+}
+
+func panelCount(n int) string {
+	if n == 1 {
+		return "1 panel"
+	}
+	return fmt.Sprintf("%d panels", n)
+}
+
+// DashboardEdit is the rename form's state; Err is why a save was refused.
+type DashboardEdit struct {
+	Name, Description, Err string
+}
+
+// DashboardHeader with edit non-nil is the rename form. Delete stands apart
+// from the other actions: next to them it read as one more of the same.
+templ DashboardHeader(d services.Dashboard, edit *DashboardEdit, csrfToken string) {
+	<div id="dashboard-header" class="flex flex-col gap-1">
+		<a href="/dashboards" class="link link-hover text-sm opacity-80 self-start">← All dashboards</a>
+		if edit != nil {
+			<form method="post" action={ templ.SafeURL(fmt.Sprintf("/dashboards/%d/rename", d.ID)) } class="flex gap-2 items-end flex-wrap">
+				<input type="hidden" name="csrf_token" value={ csrfToken }/>
+				<label class="flex flex-col gap-1">
+					<span class="text-sm opacity-80">Name</span>
+					<input
+						type="text"
+						name="name"
+						value={ edit.Name }
+						maxlength="100"
+						required
+						autofocus
+						aria-invalid?={ edit.Err != "" }
+						class={ "input input-bordered input-sm w-64", templ.KV("input-error", edit.Err != "") }
+					/>
+				</label>
+				<label class="flex flex-col gap-1 flex-1 min-w-40">
+					<span class="text-sm opacity-80">Description (optional)</span>
+					<input type="text" name="description" value={ edit.Description } class="input input-bordered input-sm w-full"/>
+				</label>
+				<button type="submit" class="btn btn-primary btn-sm">Save</button>
+				<a href={ templ.SafeURL(fmt.Sprintf("/dashboards/%d", d.ID)) } class="btn btn-ghost btn-sm">Cancel</a>
+				if edit.Err != "" {
+					<p role="alert" class="text-sm text-error basis-full">{ edit.Err }</p>
+				}
+			</form>
+		} else {
 			<div class="flex items-center justify-between gap-2 flex-wrap">
 				<div>
 					<h2 class="text-xl font-bold flex items-center gap-2">
@@ -112,15 +370,39 @@ templ DashboardPage(d services.Dashboard, panels []services.Panel, metricNames [
 						<p class="text-sm opacity-60">{ d.Description }</p>
 					}
 				</div>
-				<span class="flex gap-2">
-					<a href="/dashboards" class="btn btn-ghost btn-sm">All dashboards</a>
+				<span class="flex gap-2 flex-wrap items-center">
 					<button
-						class="btn btn-ghost btn-sm text-error"
+						type="button"
+						class={ "btn btn-ghost btn-sm", touchTarget }
+						hx-get={ fmt.Sprintf("/dashboards/%d/rename", d.ID) }
+						hx-target="#dashboard-header"
+						hx-swap="outerHTML"
+					>Rename</button>
+					<a
+						href={ templ.SafeURL(fmt.Sprintf("/dashboards/%d/export", d.ID)) }
+						class={ "btn btn-ghost btn-sm", touchTarget }
+						title="Download as JSON: edit it, keep it, or import it on another pooml"
+					>Export</a>
+					<form method="post" action={ templ.SafeURL(fmt.Sprintf("/dashboards/%d/duplicate", d.ID)) } class="contents">
+						<input type="hidden" name="csrf_token" value={ csrfToken }/>
+						<button type="submit" class={ "btn btn-ghost btn-sm", touchTarget }>Duplicate</button>
+					</form>
+					<span class="w-px self-stretch bg-base-content/15 mx-1" aria-hidden="true"></span>
+					<button
+						class={ "btn btn-ghost btn-sm text-error", touchTarget }
 						hx-delete={ fmt.Sprintf("/dashboards/%d", d.ID) }
 						hx-confirm={ fmt.Sprintf("Delete dashboard %q and all its panels?", d.Name) }
 					>Delete</button>
 				</span>
 			</div>
+		}
+	</div>
+}
+
+templ DashboardPage(d services.Dashboard, panels []services.Panel, metricNames []string, errMsg string, edit *DashboardEdit, csrfToken string) {
+	@Shell(d.Name+" · pooml", "dashboards", csrfToken) {
+		<div class="max-w-7xl mx-auto flex flex-col gap-4">
+			@DashboardHeader(d, edit, csrfToken)
 			if errMsg != "" {
 				<div role="alert" class="alert alert-error text-sm">{ errMsg }</div>
 			}
@@ -140,11 +422,81 @@ templ DashboardPage(d services.Dashboard, panels []services.Panel, metricNames [
 			@QuickQueryModule()
 		}
 		@dashboardScripts()
+		@panelMoveScript()
 	}
 }
 
+// panelMoveScript moves the card node itself once the server has stored the
+// new order: re-rendering the region would re-run every panel's query.
+// Anything but a clean 204 reloads, so the page never shows an unsaved order.
+templ panelMoveScript() {
+	<script nonce={ templ.GetNonce(ctx) }>
+		(() => {
+			// one at a time: two moves in flight apply to the DOM and the DB in
+			// different orders. is-moving dims the arrows so a wait is visible.
+			let moving = false;
+			const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+			document.addEventListener("click", async (e) => {
+				const btn = e.target.closest("#panels-region [data-move-url]");
+				if (!btn || moving) return;
+				const card = btn.closest(".panel-card");
+				const region = card.parentElement;
+				const earlier = btn.dataset.dir === "earlier";
+				const neighbour = () => {
+					const s = earlier ? card.previousElementSibling : card.nextElementSibling;
+					return s && s.classList.contains("panel-card") ? s : null;
+				};
+				if (!neighbour()) return;
+				const hadFocus = document.activeElement === btn;
+				moving = true;
+				region.classList.add("is-moving");
+				let stored = false;
+				try {
+					const resp = await fetch(btn.dataset.moveUrl, {
+						method: "POST",
+						headers: { "X-CSRF-Token": region.dataset.csrf, "Content-Type": "application/x-www-form-urlencoded" },
+						body: new URLSearchParams({ dir: btn.dataset.dir }),
+					});
+					// not resp.ok: a dead session answers with a redirect that fetch follows to a 200 login page
+					stored = resp.status === 204;
+				} catch (_) {}
+				moving = false;
+				region.classList.remove("is-moving");
+				const sibling = neighbour();
+				if (!stored || !sibling) { location.reload(); return; }
+				const ref = earlier ? sibling : sibling.nextElementSibling;
+				const place = () => {
+					// insertBefore, not moveBefore: in Chrome the moved card kept the
+					// :first-child / :last-child styling of its OLD place (a hidden arrow)
+					region.insertBefore(card, ref);
+					card.querySelectorAll(".stream-scroll").forEach((el) => { el.scrollTop = el.scrollHeight; });
+					// re-inserting drops focus, and an arrow hides at either end:
+					// a keyboard user stays on this arrow, or lands on its twin
+					if (hadFocus) {
+						const hidden = getComputedStyle(btn).visibility === "hidden";
+						(hidden ? card.querySelector(earlier ? ".js-move-later" : ".js-move-earlier") : btn).focus({ preventScroll: true });
+					}
+				};
+				if (!document.startViewTransition || reducedMotion.matches) { place(); return; }
+				// slide every card to its new cell, so the eye can follow what went where
+				const cards = [...region.querySelectorAll(":scope > .panel-card")];
+				cards.forEach((c, i) => { c.style.viewTransitionName = "panel-" + i; });
+				document.documentElement.style.viewTransitionName = "none";
+				document.startViewTransition(place).finished.finally(() => {
+					cards.forEach((c) => { c.style.viewTransitionName = ""; });
+					document.documentElement.style.viewTransitionName = "";
+				});
+			});
+		})();
+	</script>
+}
+
 templ PanelsRegion(dashboardID int64, dashboardType string, panels []services.Panel, csrfToken string) {
-	<div id="panels-region" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+	<div
+		id="panels-region"
+		class="grid grid-cols-1 md:grid-cols-3 gap-4 [&>.panel-card:first-child_.js-move-earlier]:invisible [&>.panel-card:last-child_.js-move-later]:invisible [&.is-moving_.js-move]:opacity-40 [&.is-moving_.js-move]:pointer-events-none"
+		data-csrf={ csrfToken }
+	>
 		if len(panels) == 0 {
 			<p class="text-sm opacity-60 italic md:col-span-3">
 				Empty so far. Add a panel below - try
@@ -165,16 +517,21 @@ templ PanelCard(p services.Panel, csrfToken string) {
 	<div id={ fmt.Sprintf("panel-card-%d", p.ID) } class={ "panel-card card bg-base-100 min-w-0", panelWidthClass(p.Width) }>
 		<div class="card-body py-3 gap-2">
 			<div class="flex items-center justify-between gap-2">
-				<h3 class="card-title text-sm truncate min-w-0" title={ p.Query }>{ p.Title }</h3>
+				<h3 class="card-title text-sm truncate min-w-0" title={ panelSource(p) }>{ p.Title }</h3>
 				<span class="flex gap-1 shrink-0">
+					@panelMoveButton(p, "earlier")
+					@panelMoveButton(p, "later")
 					<button
-						class="btn btn-ghost btn-sm"
+						class={ "btn btn-ghost btn-sm", touchTarget }
+						aria-label={ "Edit " + p.Title }
 						hx-get={ fmt.Sprintf("/dashboards/%d/panels/%d?edit=1", p.DashboardID, p.ID) }
 						hx-target="closest .panel-card"
 						hx-swap="outerHTML"
 					>Edit</button>
 					<button
-						class="btn btn-ghost btn-sm text-error"
+						class={ "btn btn-ghost btn-sm text-error", touchTarget }
+						title="Delete panel"
+						aria-label={ "Delete " + p.Title }
 						hx-delete={ fmt.Sprintf("/dashboards/%d/panels/%d", p.DashboardID, p.ID) }
 						hx-target="closest .panel-card"
 						hx-swap="outerHTML"
@@ -192,6 +549,27 @@ templ PanelCard(p services.Panel, csrfToken string) {
 			</div>
 		</div>
 	</div>
+}
+
+// panelMoveButton: the grid is one column below md, where "earlier" is up,
+// and three columns from md, where it is left.
+templ panelMoveButton(p services.Panel, dir string) {
+	<button
+		type="button"
+		class={ "btn btn-ghost btn-sm px-2 js-move js-move-" + dir, touchTarget }
+		data-move-url={ fmt.Sprintf("/dashboards/%d/panels/%d/move", p.DashboardID, p.ID) }
+		data-dir={ dir }
+		title={ "Move " + dir }
+		aria-label={ fmt.Sprintf("Move %s %s", p.Title, dir) }
+	>
+		if dir == "earlier" {
+			<span class="md:hidden" aria-hidden="true">↑</span>
+			<span class="hidden md:inline" aria-hidden="true">←</span>
+		} else {
+			<span class="md:hidden" aria-hidden="true">↓</span>
+			<span class="hidden md:inline" aria-hidden="true">→</span>
+		}
+	</button>
 }
 
 templ PanelFragment(v PanelView) {
@@ -339,9 +717,9 @@ templ panelFormFields(p services.Panel, dashboardType string, csrfToken string) 
 	<div class="flex flex-col gap-1">
 		<span class="flex items-center justify-between">
 			if dashboardType == "logs" {
-				<span class="text-sm opacity-80">Query over <code class="font-mono">logs</code> (stream lists rows; chart/number want an aggregation)</span>
+				<span class="text-sm opacity-80">Query over <code class="font-mono">logs</code> (stream lists rows, chart/number want an aggregation)</span>
 			} else {
-				<span class="text-sm opacity-80">Query over <code class="font-mono">metrics</code> <span class="opacity-60">- the quick query compiles here; edit it and it's yours</span></span>
+				<span class="text-sm opacity-80">Query over <code class="font-mono">metrics</code> <span class="opacity-60">- the quick query compiles here, edit it and it's yours</span></span>
 			}
 			if dashboardType == "logs" {
 				<button type="button" class="open-in-logs link link-primary text-sm" title="Run this query on the logs page (new tab)">open in logs ↗</button>

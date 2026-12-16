@@ -279,6 +279,14 @@ func csrfHxHeaders(token string) string {
 	return fmt.Sprintf(`{"X-CSRF-Token": %q}`, token)
 }
 
+// Button tiers beyond the one primary per view; contrastFixes below is what
+// makes each visible. btnSecondary: the neutral button, drawn as an outline.
+// btnChip: a suggestion that fills the editor (example queries), not an action.
+const (
+	btnSecondary = "btn btn-sm"
+	btnChip      = "btn btn-sm chip"
+)
+
 // contrastFixes re-anchors DaisyUI's secondary-text defaults, which mute too
 // aggressively for low-contrast dark themes like dim: table headers, inactive
 // tabs, and placeholders all fell below comfortable readability. One notch of
@@ -300,7 +308,7 @@ func contrastFixes() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<style>\n\t\tbody { -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }\n\t\t/* sub-16px inputs make iOS Safari zoom on focus; touch devices get 16px */\n\t\t@media (hover: none) {\n\t\t\t.input, .select, .textarea { font-size: 16px; }\n\t\t}\n\t\t/* one card treatment everywhere. Light: layered translucent shadows\n\t\t   read as physically raised. Dark: shadows are invisible, so the\n\t\t   stack collapses to a single quiet ring - alpha-white borders at\n\t\t   15% were the old \"FOSS glow\". */\n\t\t:root {\n\t\t\t--elevation-raised:\n\t\t\t\t0 0 0 1px rgb(0 0 0 / 0.05),\n\t\t\t\t0 1px 3px rgb(0 0 0 / 0.05),\n\t\t\t\t0 4px 10px -4px rgb(0 0 0 / 0.05);\n\t\t}\n\t\t[data-theme=\"dark\"] {\n\t\t\t--elevation-raised: 0 0 0 1px rgb(255 255 255 / 0.09);\n\t\t}\n\t\t.card { box-shadow: var(--elevation-raised); }\n\t\t/* hover must move AWAY from the surface: base-content alpha lightens\n\t\t   on dark and darkens on light; DaisyUI's ghost hover goes the wrong\n\t\t   way (toward black) on dark themes */\n\t\t.btn-ghost:not(:active):hover {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 8%, transparent);\n\t\t}\n\t\t/* same wrong direction for neutral default buttons: DaisyUI mixes the\n\t\t   hover background toward black regardless of theme. Dark theme\n\t\t   lightens instead; colored buttons keep their own hover. */\n\t\t[data-theme=\"dark\"] .btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-info):not(.btn-success):not(.btn-warning):not(.btn-error):not(.btn-ghost):not(.btn-link):not(:active):hover {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 12%, var(--color-base-100));\n\t\t\tborder-color: color-mix(in oklab, var(--color-base-content) 16%, var(--color-base-100));\n\t\t}\n\t\t/* primary is a button-background token (58% indigo); as link TEXT on a\n\t\t   25% background it lands near 3:1, and whitening it only yields pale\n\t\t   periwinkle. Links in dark use the info token instead: a real light\n\t\t   blue built for dark surfaces. Hover lifts away from the surface\n\t\t   (DaisyUI's own hover goes toward black). */\n\t\t[data-theme=\"dark\"] .link-primary {\n\t\t\tcolor: color-mix(in oklch, var(--color-info) 50%, white);\n\t\t}\n\t\t[data-theme=\"dark\"] .link-primary:hover {\n\t\t\tcolor: color-mix(in oklch, var(--color-info) 30%, white);\n\t\t}\n\t\t.table thead th {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 90%, transparent);\n\t\t}\n\t\t.tabs .tab:not(.tab-active) {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 80%, transparent);\n\t\t}\n\t\tinput::placeholder,\n\t\ttextarea::placeholder {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 55%, transparent);\n\t\t}\n\t\t/* CodeMirror placeholders must read as hints, not typed content: the\n\t\t   cursor parks ON them at position 0, so styling is the only signal -\n\t\t   and once focused, the hint yields to the cursor entirely */\n\t\t.cm-editor .cm-placeholder {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 45%, transparent) !important;\n\t\t\tfont-style: italic;\n\t\t}\n\t\t/* display, not visibility: a hidden-but-laid-out placeholder still\n\t\t   stretches the line box (italic substitute-font metrics), drawing\n\t\t   the caret off-center in the empty+focused state */\n\t\t.cm-editor.cm-focused .cm-placeholder {\n\t\t\tdisplay: none;\n\t\t}\n\t</style>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<style>\n\t\tbody { -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }\n\t\t/* sub-16px inputs make iOS Safari zoom on focus; touch devices get 16px */\n\t\t@media (hover: none) {\n\t\t\t.input, .select, .textarea { font-size: 16px; }\n\t\t}\n\t\t/* one card treatment everywhere. Light: layered translucent shadows\n\t\t   read as physically raised. Dark: shadows are invisible, so the\n\t\t   stack collapses to a single quiet ring - alpha-white borders at\n\t\t   15% were the old \"FOSS glow\". */\n\t\t:root {\n\t\t\t--elevation-raised:\n\t\t\t\t0 0 0 1px rgb(0 0 0 / 0.05),\n\t\t\t\t0 1px 3px rgb(0 0 0 / 0.05),\n\t\t\t\t0 4px 10px -4px rgb(0 0 0 / 0.05);\n\t\t}\n\t\t[data-theme=\"dark\"] {\n\t\t\t--elevation-raised: 0 0 0 1px rgb(255 255 255 / 0.09);\n\t\t}\n\t\t.card { box-shadow: var(--elevation-raised); }\n\t\t/* hover must move AWAY from the surface: base-content alpha lightens\n\t\t   on dark and darkens on light; DaisyUI's ghost hover goes the wrong\n\t\t   way (toward black) on dark themes */\n\t\t.btn-ghost:not(:active):hover {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 8%, transparent);\n\t\t}\n\t\t/* DaisyUI fills a neutral button with base-200, the page's own colour:\n\t\t   1.1:1 against a card or the page, so its box is invisible in both\n\t\t   themes. Neutral buttons are an outline: the app's secondary button. */\n\t\t.btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-info):not(.btn-success):not(.btn-warning):not(.btn-error):not(.btn-ghost):not(.btn-link):not(.chip):not(:checked):not(.seg-selected):not(:disabled) {\n\t\t\tbackground-color: transparent;\n\t\t\tborder-color: color-mix(in oklab, var(--color-base-content) 30%, transparent);\n\t\t\tbox-shadow: none;\n\t\t}\n\t\t/* hover and press move AWAY from the surface in both themes (DaisyUI\n\t\t   mixes toward black regardless, which sinks into a dark page) */\n\t\t.btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-info):not(.btn-success):not(.btn-warning):not(.btn-error):not(.btn-ghost):not(.btn-link):not(.chip):not(:checked):not(.seg-selected):not(:disabled):hover {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);\n\t\t\tborder-color: color-mix(in oklab, var(--color-base-content) 45%, transparent);\n\t\t}\n\t\t.btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-info):not(.btn-success):not(.btn-warning):not(.btn-error):not(.btn-ghost):not(.btn-link):not(.chip):not(:checked):not(.seg-selected):not(:disabled):active {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 16%, transparent);\n\t\t}\n\t\t/* example chips (Logs, Metrics) are suggestions, not actions: a tinted\n\t\t   pill, so six of them above Run never read as six more buttons like\n\t\t   the outlined Reset. The fill is the cue, deliberately quiet. */\n\t\t.btn.chip {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);\n\t\t\tborder-color: transparent;\n\t\t\tborder-radius: 9999px;\n\t\t\tbox-shadow: none;\n\t\t\tfont-weight: 400;\n\t\t}\n\t\t.btn.chip:hover {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 18%, transparent);\n\t\t}\n\t\t.btn.chip:active {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 24%, transparent);\n\t\t}\n\t\t/* a selected segment (Shows, AND/OR, builder/text) is a choice, not an\n\t\t   action. DaisyUI paints it primary, so it read as the page's primary\n\t\t   button. Neutral fill, and the border carries the on/off contrast. */\n\t\t.join > .btn:checked,\n\t\t.join > .btn.seg-selected {\n\t\t\t--btn-color: color-mix(in oklab, var(--color-base-content) 28%, var(--color-base-100));\n\t\t\t--btn-bg: var(--btn-color); /* pinned: clicking it does nothing, so no hover shift */\n\t\t\t--btn-fg: var(--color-base-content);\n\t\t\tborder-color: color-mix(in oklab, var(--color-base-content) 55%, var(--color-base-100));\n\t\t\tposition: relative; /* above its neighbour, whose border overlaps by 1px */\n\t\t\tz-index: 1;\n\t\t}\n\t\t/* primary is a button-background token (58% indigo); as link TEXT on a\n\t\t   25% background it lands near 3:1, and whitening it only yields pale\n\t\t   periwinkle. Links in dark use the info token instead: a real light\n\t\t   blue built for dark surfaces. Hover lifts away from the surface\n\t\t   (DaisyUI's own hover goes toward black). */\n\t\t[data-theme=\"dark\"] .link-primary {\n\t\t\tcolor: color-mix(in oklch, var(--color-info) 50%, white);\n\t\t}\n\t\t[data-theme=\"dark\"] .link-primary:hover {\n\t\t\tcolor: color-mix(in oklch, var(--color-info) 30%, white);\n\t\t}\n\t\t.table thead th {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 90%, transparent);\n\t\t}\n\t\t.tabs .tab:not(.tab-active) {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 80%, transparent);\n\t\t}\n\t\tinput::placeholder,\n\t\ttextarea::placeholder {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 55%, transparent);\n\t\t}\n\t\t/* CodeMirror placeholders must read as hints, not typed content: the\n\t\t   cursor parks ON them at position 0, so styling is the only signal -\n\t\t   and once focused, the hint yields to the cursor entirely */\n\t\t.cm-editor .cm-placeholder {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 45%, transparent) !important;\n\t\t\tfont-style: italic;\n\t\t}\n\t\t/* display, not visibility: a hidden-but-laid-out placeholder still\n\t\t   stretches the line box (italic substitute-font metrics), drawing\n\t\t   the caret off-center in the empty+focused state */\n\t\t.cm-editor.cm-focused .cm-placeholder {\n\t\t\tdisplay: none;\n\t\t}\n\t</style>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -335,7 +343,7 @@ func themeScript() templ.Component {
 		var templ_7745c5c3_Var12 string
 		templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.GetNonce(ctx)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 210, Col: 36}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 256, Col: 36}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 		if templ_7745c5c3_Err != nil {
@@ -376,7 +384,7 @@ func timeScript() templ.Component {
 		var templ_7745c5c3_Var14 string
 		templ_7745c5c3_Var14, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.GetNonce(ctx)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 240, Col: 36}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 286, Col: 36}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var14)
 		if templ_7745c5c3_Err != nil {
@@ -422,7 +430,7 @@ func menuLink(href string, label string, active bool) templ.Component {
 			var templ_7745c5c3_Var16 string
 			templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(href)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 268, Col: 34}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 314, Col: 34}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 			if templ_7745c5c3_Err != nil {
@@ -467,7 +475,7 @@ func menuLink(href string, label string, active bool) templ.Component {
 		var templ_7745c5c3_Var19 string
 		templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 268, Col: 86}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 314, Col: 86}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 		if templ_7745c5c3_Err != nil {
@@ -506,7 +514,7 @@ func navLink(href string, label string, active bool) templ.Component {
 			var templ_7745c5c3_Var21 string
 			templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(href)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 273, Col: 31}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 319, Col: 31}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
 			if templ_7745c5c3_Err != nil {
@@ -519,7 +527,7 @@ func navLink(href string, label string, active bool) templ.Component {
 			var templ_7745c5c3_Var22 string
 			templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 273, Col: 88}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 319, Col: 88}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 			if templ_7745c5c3_Err != nil {
@@ -537,7 +545,7 @@ func navLink(href string, label string, active bool) templ.Component {
 			var templ_7745c5c3_Var23 string
 			templ_7745c5c3_Var23, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(href)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 275, Col: 31}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 321, Col: 31}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var23)
 			if templ_7745c5c3_Err != nil {
@@ -550,7 +558,7 @@ func navLink(href string, label string, active bool) templ.Component {
 			var templ_7745c5c3_Var24 string
 			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 275, Col: 63}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 321, Col: 63}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 			if templ_7745c5c3_Err != nil {

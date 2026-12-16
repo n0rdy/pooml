@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/n0rdy/pooml/query"
 	"github.com/n0rdy/pooml/services"
@@ -18,17 +19,22 @@ import (
 )
 
 func (ur *Router) dashboardsPage(w http.ResponseWriter, req *http.Request) {
-	ur.renderDashboardsList(w, req, "", http.StatusOK)
+	ur.renderDashboardsList(w, req, "", templates.NewDashboard{}, http.StatusOK)
 }
 
-func (ur *Router) renderDashboardsList(w http.ResponseWriter, req *http.Request, errMsg string, status int) {
+// importMaxBytes is what the import form refuses to send: the body cap less
+// room for the multipart framing and the CSRF token around the file.
+const importMaxBytes = maxUIBodyBytes - 8<<10
+
+// draft is the create form as typed, shown again when its name is refused.
+func (ur *Router) renderDashboardsList(w http.ResponseWriter, req *http.Request, errMsg string, draft templates.NewDashboard, status int) {
 	dashboards, err := ur.Dashboards.ListDashboards(req.Context())
 	if err != nil {
 		log.Error().Err(err).Msg("list dashboards")
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
-	ur.render(w, req, status, templates.DashboardsListPage(dashboards, errMsg, nosurf.Token(req)))
+	ur.render(w, req, status, templates.DashboardsListPage(dashboards, errMsg, draft, nosurf.Token(req)))
 }
 
 func (ur *Router) createDashboard(w http.ResponseWriter, req *http.Request) {
@@ -36,9 +42,10 @@ func (ur *Router) createDashboard(w http.ResponseWriter, req *http.Request) {
 		http.Redirect(w, req, "/dashboards", http.StatusSeeOther)
 		return
 	}
-	id, err := ur.Dashboards.CreateDashboard(req.Context(), req.PostFormValue("name"), req.PostFormValue("type"), req.PostFormValue("description"))
+	draft := templates.NewDashboard{Name: req.PostFormValue("name"), Type: req.PostFormValue("type"), Description: req.PostFormValue("description")}
+	id, err := ur.Dashboards.CreateDashboard(req.Context(), draft.Name, draft.Type, draft.Description)
 	if err != nil {
-		ur.renderDashboardsList(w, req, err.Error(), http.StatusBadRequest)
+		ur.renderDashboardsList(w, req, err.Error(), draft, http.StatusBadRequest)
 		return
 	}
 	http.Redirect(w, req, fmt.Sprintf("/dashboards/%d", id), http.StatusSeeOther)
@@ -52,7 +59,7 @@ func (ur *Router) deleteDashboard(w http.ResponseWriter, req *http.Request) {
 	}
 	if err := ur.Dashboards.DeleteDashboard(req.Context(), id); err != nil {
 		log.Error().Err(err).Int64("id", id).Msg("delete dashboard")
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	// full navigation for HTMX callers too; the page they were on is gone.
@@ -71,6 +78,11 @@ func (ur *Router) dashboardPage(w http.ResponseWriter, req *http.Request) {
 }
 
 func (ur *Router) renderDashboard(w http.ResponseWriter, req *http.Request, errMsg string, status int) {
+	ur.renderDashboardWith(w, req, errMsg, nil, status)
+}
+
+// edit non-nil renders the header as its rename form (a refused rename).
+func (ur *Router) renderDashboardWith(w http.ResponseWriter, req *http.Request, errMsg string, edit *templates.DashboardEdit, status int) {
 	id, err := strconv.ParseInt(chi.URLParam(req, "id"), 10, 64)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -84,14 +96,14 @@ func (ur *Router) renderDashboard(w http.ResponseWriter, req *http.Request, errM
 	panels, err := ur.Dashboards.ListPanels(req.Context(), id)
 	if err != nil {
 		log.Error().Err(err).Int64("id", id).Msg("list panels")
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	var metricNames []string
 	if d.Type == "metrics" {
 		metricNames, _ = ur.metricNames(req) // feeds the quick-query autocomplete
 	}
-	ur.render(w, req, status, templates.DashboardPage(d, panels, metricNames, errMsg, nosurf.Token(req)))
+	ur.render(w, req, status, templates.DashboardPage(d, panels, metricNames, errMsg, edit, nosurf.Token(req)))
 }
 
 func panelFromForm(req *http.Request, dashboardID int64) (services.Panel, error) {
@@ -113,10 +125,9 @@ func panelFromForm(req *http.Request, dashboardID int64) (services.Panel, error)
 	return p, nil
 }
 
-// applyPanelDSL enforces the same authority rule as the explorer: when the
-// panel carries a DSL expression, the server recompiles it and THAT becomes
-// the stored query - a save inside the client's compile debounce can never
-// persist stale SQL.
+// applyPanelDSL: a panel with a quick query never keeps submitted SQL. What is
+// stored instead is a snapshot of today's compile (older binaries run it);
+// panelFragment recompiles on every render. See docs/metrics.md > Dashboards.
 func (ur *Router) applyPanelDSL(req *http.Request, p *services.Panel) error {
 	if p.DSL == "" {
 		return nil
@@ -125,16 +136,45 @@ func (ur *Router) applyPanelDSL(req *http.Request, p *services.Panel) error {
 	if err != nil {
 		return fmt.Errorf("quick query: %w", err)
 	}
-	var services []string
-	if d.NeedsServices() {
-		services = ur.servicesForMetric(req, d.Metric)
-	}
-	sql, err := d.SQL(services)
+	sql, _, err := ur.dslSQL(req, d)
 	if err != nil {
 		return fmt.Errorf("quick query: %w", err)
 	}
 	p.Query = sql
 	return nil
+}
+
+// dslSQL compiles for THIS instance as it is now: a by-service pivot
+// takes its columns from the metric's services. noData means there are none
+// yet, so there is nothing to pivot on (and no SQL).
+func (ur *Router) dslSQL(req *http.Request, d *query.DSLQuery) (sql string, noData bool, err error) {
+	var services []string
+	if d.NeedsServices() {
+		services = ur.servicesForMetric(req, d.Metric)
+		if len(services) == 0 {
+			return "", true, nil
+		}
+	}
+	sql, err = d.SQL(services)
+	return sql, false, err
+}
+
+// quickQueryNow is the render-time compile of a panel's quick query. A
+// non-nil early is what to show instead of running anything.
+func (ur *Router) quickQueryNow(req *http.Request, dsl string) (sql string, fill *chartFill, early *templates.ShapedResult) {
+	d, err := query.ParseDSL(dsl)
+	if err != nil {
+		return "", nil, &templates.ShapedResult{Kind: "error", ErrMsg: "quick query: " + err.Error()}
+	}
+	sql, noData, err := ur.dslSQL(req, d)
+	if err != nil {
+		return "", nil, &templates.ShapedResult{Kind: "error", ErrMsg: "quick query: " + err.Error()}
+	}
+	if noData {
+		return "", nil, &templates.ShapedResult{Kind: "empty"}
+	}
+	now := time.Now().UnixMilli()
+	return sql, newChartFill(d, now-d.WindowMs, now), nil
 }
 
 func (ur *Router) createPanel(w http.ResponseWriter, req *http.Request) {
@@ -193,7 +233,7 @@ func (ur *Router) deletePanel(w http.ResponseWriter, req *http.Request) {
 	}
 	if err := ur.Dashboards.DeletePanel(req.Context(), dashboardID, panelID); err != nil {
 		log.Error().Err(err).Int64("panel", panelID).Msg("delete panel")
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	// empty 200: the card swaps itself away
@@ -221,6 +261,10 @@ func (ur *Router) panelFragment(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	if req.URL.Query().Get("edit") == "1" {
+		if p.DSL != "" {
+			// the form mirrors today's compile, never the stored snapshot
+			p.Query, _, _ = ur.quickQueryNow(req, p.DSL)
+		}
 		ur.render(w, req, http.StatusOK, templates.PanelEditCard(p, d.Type, "", nosurf.Token(req)))
 		return
 	}
@@ -231,7 +275,17 @@ func (ur *Router) panelFragment(w http.ResponseWriter, req *http.Request) {
 	}
 
 	view := templates.PanelView{Panel: p}
-	v, err := query.ValidateIn(p.Query, services.PanelScope(d.Type))
+	sqlText := p.Query
+	var fill *chartFill
+	if d.Type == "metrics" && p.DSL != "" {
+		var early *templates.ShapedResult
+		if sqlText, fill, early = ur.quickQueryNow(req, p.DSL); early != nil {
+			view.ShapedResult = *early
+			ur.render(w, req, http.StatusOK, templates.PanelFragment(view))
+			return
+		}
+	}
+	v, err := query.ValidateIn(sqlText, services.PanelScope(d.Type))
 	// logs panels combine their stored search text at render, exactly like
 	// the logs page does with the FTS bar
 	var args []any
@@ -270,7 +324,7 @@ func (ur *Router) panelFragment(w http.ResponseWriter, req *http.Request) {
 			return a.ID < b.ID
 		})
 	} else {
-		view.ShapedResult = shapeResult(res, logsKindToChartType(d.Type, p.ChartType), fmt.Sprintf("p%d", p.ID), nil)
+		view.ShapedResult = shapeResult(res, logsKindToChartType(d.Type, p.ChartType), fmt.Sprintf("p%d", p.ID), fill)
 	}
 	ur.render(w, req, http.StatusOK, templates.PanelFragment(view))
 }
@@ -300,6 +354,20 @@ type chartFill struct {
 }
 
 const maxFillBuckets = 5000
+
+// newChartFill is the grid a DSL query asked for over [fromMs, toMs]; nil
+// when it has no buckets to fill.
+func newChartFill(d *query.DSLQuery, fromMs, toMs int64) *chartFill {
+	if d.BucketMs <= 0 || d.Verb == "latest" {
+		return nil
+	}
+	return &chartFill{
+		BucketMs: d.BucketMs,
+		StartMs:  fromMs / d.BucketMs * d.BucketMs,
+		EndMs:    toMs / d.BucketMs * d.BucketMs,
+		Zero:     d.Verb == "increase" || d.Verb == "rate" || d.Verb == "count",
+	}
+}
 
 func (f *chartFill) buckets() []int64 {
 	n := (f.EndMs - f.StartMs) / f.BucketMs

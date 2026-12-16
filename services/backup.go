@@ -229,7 +229,7 @@ func uploadFile(ctx context.Context, client *s3.Client, bucket, key, path string
 			Bucket: aws.String(bucket), Key: aws.String(key), UploadId: created.UploadId,
 		}); aerr != nil {
 			log.Warn().Err(aerr).Str("key", key).
-				Msg("could not abort the multipart upload; its parts stay until a lifecycle rule expires incomplete uploads")
+				Msg("could not abort the multipart upload. Its parts stay until a lifecycle rule expires incomplete uploads")
 		}
 	}
 
@@ -338,7 +338,7 @@ func backupDB(ctx context.Context, src *sql.DB, destPath string) error {
 					return nil
 				}
 				if attempt >= backupBusyRetries {
-					return errors.New("source database stayed locked; backup not completed")
+					return errors.New("source database stayed locked, backup not completed")
 				}
 				time.Sleep(backupBusyWait)
 			}

@@ -198,7 +198,9 @@ func OpenPools(dbDir string) (*Pools, error) {
 		return nil, fmt.Errorf("metrics pool: %w", err)
 	}
 
-	meta, err := openPool(driverMeta, "file:"+metaPath+"?mode=rw", poolSize, poolSize)
+	// immediate: a deferred tx that reads then writes fails SQLITE_BUSY_SNAPSHOT
+	// (no busy wait) when another conn wrote in between, e.g. the alert evaluator
+	meta, err := openPool(driverMeta, "file:"+metaPath+"?mode=rw&_txlock=immediate", poolSize, poolSize)
 	if err != nil {
 		logsRead.Close()
 		logsWrite.Close()

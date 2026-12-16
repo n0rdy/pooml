@@ -33,7 +33,7 @@ func (ur *Router) renderAlerts(w http.ResponseWriter, req *http.Request, errMsg 
 	alerts, err := ur.Alerts.List(req.Context())
 	if err != nil {
 		log.Error().Err(err).Msg("list alerts")
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	po, cf := ur.channelStates(req)
@@ -165,7 +165,7 @@ func (ur *Router) deleteAlert(w http.ResponseWriter, req *http.Request) {
 	}
 	if err := ur.Alerts.Delete(req.Context(), id); err != nil {
 		log.Error().Err(err).Int64("id", id).Msg("delete alert")
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	ur.renderAlerts(w, req, "")

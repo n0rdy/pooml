@@ -105,7 +105,7 @@ func (ur *Router) compileDSL(w http.ResponseWriter, req *http.Request) {
 	// the compiler must never emit SQL its own explorer would reject
 	if _, err := query.ValidateIn(sql, query.ScopeMetrics); err != nil {
 		log.Error().Err(err).Str("dsl", req.URL.Query().Get("dsl")).Msg("DSL compiled invalid SQL")
-		respond(dslCompileResponse{Error: "internal compile error; please report this one"})
+		respond(dslCompileResponse{Error: "internal compile error, please report this one"})
 		return
 	}
 	parsed := &dslParsedJSON{
@@ -175,15 +175,8 @@ func (ur *Router) renderExplorer(w http.ResponseWriter, req *http.Request, q, sa
 			if sql, serr := d.SQL(services); serr == nil {
 				q = sql
 				view.Query = sql
-				if d.BucketMs > 0 && d.Verb != "latest" {
-					now := time.Now().UnixMilli()
-					fill = &chartFill{
-						BucketMs: d.BucketMs,
-						StartMs:  (now - d.WindowMs) / d.BucketMs * d.BucketMs,
-						EndMs:    now / d.BucketMs * d.BucketMs,
-						Zero:     d.Verb == "increase" || d.Verb == "rate" || d.Verb == "count",
-					}
-				}
+				now := time.Now().UnixMilli()
+				fill = newChartFill(d, now-d.WindowMs, now)
 			}
 		}
 	}

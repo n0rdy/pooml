@@ -78,12 +78,18 @@ func securityHeaders(env string) func(http.Handler) http.Handler {
 // CSRF check runs - an unauthenticated 10 MB parse on /login.
 const maxUIBodyBytes = 1 << 20
 
-// bodyLimit wraps the request body so a read past the cap fails instead of
-// buffering unboundedly. Must sit before csrfPrevention: nosurf reads the body
-// for token extraction, so the cap has to be in place first.
+// bodyLimit refuses a body declared over the cap before anything reads it, and
+// caps the rest (chunked, no declared length) at read time. Must sit before
+// csrfPrevention: nosurf reads the body for its token, so the cap has to be
+// in place first, and a cap tripping THERE surfaced as a fake CSRF failure.
 func bodyLimit(max int64) func(http.Handler) http.Handler {
+	tooLarge := fmt.Sprintf("request too large: the limit is %d KiB", max>>10)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			if req.ContentLength > max {
+				http.Error(w, tooLarge, http.StatusRequestEntityTooLarge)
+				return
+			}
 			if req.Body != nil {
 				req.Body = http.MaxBytesReader(w, req.Body, max)
 			}

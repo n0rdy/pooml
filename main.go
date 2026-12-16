@@ -231,7 +231,7 @@ func main() {
 	case sig := <-sigCh:
 		log.Info().Str("signal", sig.String()).Msg("shutdown signal received")
 	case err := <-serverErrCh:
-		log.Error().Err(err).Msg("HTTP server failed unexpectedly; initiating shutdown")
+		log.Error().Err(err).Msg("HTTP server failed unexpectedly, initiating shutdown")
 	}
 
 	// --- Staged graceful shutdown ---
@@ -272,7 +272,7 @@ func main() {
 	case <-drained:
 		log.Info().Msg("ingestion pipeline drained")
 	case <-shutdownCtx.Done():
-		log.Warn().Msg("shutdown deadline reached with ingestion pipeline still draining; proceeding anyway")
+		log.Warn().Msg("shutdown deadline reached with ingestion pipeline still draining, proceeding anyway")
 	}
 
 	// Stage 3: stop the scraper (its Run waits for in-flight scrapes), then
@@ -289,12 +289,12 @@ func main() {
 		case <-metricsDrained:
 			log.Info().Msg("metrics pipeline drained")
 		case <-shutdownCtx.Done():
-			log.Warn().Msg("shutdown deadline reached with metrics pipeline still draining; proceeding anyway")
+			log.Warn().Msg("shutdown deadline reached with metrics pipeline still draining, proceeding anyway")
 		}
 	} else {
 		// a live scraper could push into a closing pipeline and panic;
 		// past the deadline, losing the buffered rows is the lesser evil
-		log.Warn().Msg("shutdown deadline reached with the scraper still running; skipping the metrics drain")
+		log.Warn().Msg("shutdown deadline reached with the scraper still running, skipping the metrics drain")
 	}
 
 	// Stage 4: stop background jobs. Only safe once the pipelines above have
@@ -303,7 +303,7 @@ func main() {
 	if waitWithContext(&jobsWG, shutdownCtx) {
 		log.Info().Msg("background jobs stopped")
 	} else {
-		log.Warn().Msg("shutdown deadline reached with background jobs still running; proceeding anyway")
+		log.Warn().Msg("shutdown deadline reached with background jobs still running, proceeding anyway")
 	}
 
 	// Stage 5: close DB pools.

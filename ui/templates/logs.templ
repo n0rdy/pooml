@@ -43,7 +43,7 @@ templ LogsPage(v LogsView, csrfToken string) {
 						for _, s := range v.Snippets {
 							<button
 								type="button"
-								class="btn btn-sm btn-ghost border border-base-content/15 font-normal"
+								class={ btnChip }
 								data-snippet={ s.SQL }
 								title="Load into the editor (nothing runs until you hit Run)"
 							>{ s.Label }</button>
@@ -52,7 +52,7 @@ templ LogsPage(v LogsView, csrfToken string) {
 				}
 				<div class="flex items-center gap-2">
 					<button type="submit" class="btn btn-primary btn-sm">Run</button>
-					<button type="button" id="reset-query" class="btn btn-ghost btn-sm" title="Back to the default query, filters cleared">Reset</button>
+					<button type="button" id="reset-query" class={ btnSecondary } title="Back to the default query, filters cleared">Reset</button>
 				</div>
 				</div>
 			</form>
@@ -359,7 +359,7 @@ templ genericTable(v LogsView) {
 					</tr>
 				}
 				if len(v.Cells) == 0 {
-					<tr><td colspan="99" class="text-center py-8 opacity-60 italic">Zero rows. The query ran fine; there's just nothing there.</td></tr>
+					<tr><td colspan="99" class="text-center py-8 opacity-60 italic">Zero rows. The query ran fine, there's just nothing there.</td></tr>
 				}
 			</tbody>
 		</table>

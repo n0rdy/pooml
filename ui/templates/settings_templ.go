@@ -225,7 +225,7 @@ func PushoverSection(configured bool, csrfToken string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</h2><p class=\"text-sm opacity-60 -mt-2\"><a href=\"https://pushover.net\" target=\"_blank\" rel=\"noopener\" class=\"link link-primary\">Pushover</a> is a simple push-notification app for your phone: one-time purchase, no subscription, made for exactly this kind of alerting. Credentials are encrypted at rest; blank fields keep current values.</p><form method=\"post\" action=\"/settings/pushover\" class=\"flex gap-3 items-end flex-wrap\"><input type=\"hidden\" name=\"csrf_token\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</h2><p class=\"text-sm opacity-60 -mt-2\"><a href=\"https://pushover.net\" target=\"_blank\" rel=\"noopener\" class=\"link link-primary\">Pushover</a> is a simple push-notification app for your phone: one-time purchase, no subscription, made for exactly this kind of alerting. Credentials are encrypted at rest. Blank fields keep current values.</p><form method=\"post\" action=\"/settings/pushover\" class=\"flex gap-3 items-end flex-wrap\"><input type=\"hidden\" name=\"csrf_token\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1036,7 +1036,7 @@ func BackupSection(b BackupView, msg string, ok bool, csrfToken string) templ.Co
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "<section id=\"backup-section\" class=\"card bg-base-100\"><div class=\"card-body py-4 flex flex-col gap-3\"><h2 class=\"card-title\">Backup</h2><p class=\"text-sm opacity-80\">Scheduled copies of all three databases to S3-compatible storage (AWS, R2, MinIO, B2). Pooml only ever uploads; expire old backups with a bucket lifecycle rule.</p><form hx-put=\"/settings/backup\" hx-target=\"#backup-section\" hx-swap=\"outerHTML\" class=\"flex flex-col gap-3\"><input type=\"hidden\" name=\"csrf_token\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "<section id=\"backup-section\" class=\"card bg-base-100\"><div class=\"card-body py-4 flex flex-col gap-3\"><h2 class=\"card-title\">Backup</h2><p class=\"text-sm opacity-80\">Scheduled copies of all three databases to S3-compatible storage (AWS, R2, MinIO, B2). Pooml only ever uploads, so expire old backups with a bucket lifecycle rule.</p><form hx-put=\"/settings/backup\" hx-target=\"#backup-section\" hx-swap=\"outerHTML\" class=\"flex flex-col gap-3\"><input type=\"hidden\" name=\"csrf_token\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -7,7 +7,7 @@ info:
     url: https://www.gnu.org/licenses/agpl-3.0.html
   description: |
     Programmatic API of pooml, a self-hosted single-binary log and metrics
-    server. Covers ingestion and operational endpoints only; the web UI is
+    server. Covers ingestion and operational endpoints only. The web UI is
     hypermedia and intentionally undocumented here.
 
 servers:
@@ -31,7 +31,7 @@ paths:
       summary: Check application health
       description: |
         Pings all SQLite pools. Unprotected so load balancers and
-        orchestrator probes (Coolify, k8s) can reach it; ideally not exposed
+        orchestrator probes (Coolify, k8s) can reach it, ideally not exposed
         to the public internet.
       operationId: healthcheck
       security: []
@@ -52,7 +52,7 @@ paths:
       summary: Prometheus metrics
       description: |
         Pooml's own operational metrics in Prometheus text exposition format.
-        Registered only when POOML_METRICS_ENABLED=true; authenticated with
+        Registered only when POOML_METRICS_ENABLED=true. Authenticated with
         the env-provided POOML_METRICS_AUTH_SECRET (not a UI-minted API key).
         When enabled, pooml also scrapes this endpoint itself, so its own
         metrics are queryable and graphable like any other source.
@@ -80,7 +80,7 @@ paths:
         SQL over the logs tables (logs, logs_fts), validated through the same
         layered validator as the UI: SELECT-only shapes, table allow-list,
         read-only connection, 10s timeout. Registered only when
-        POOML_QUERY_API_ENABLED=true; authenticated with
+        POOML_QUERY_API_ENABLED=true. Authenticated with
         POOML_QUERY_API_AUTH_SECRET (a dedicated env secret - ingest API keys do
         not work here). Responses are budgeted for programmatic consumers:
         max_rows defaults to 200 (cap 1000) and long cells are truncated.
@@ -178,12 +178,12 @@ paths:
         - Ingestion
       summary: Ingest log lines
       description: |
-        Accepts a raw payload of log lines and returns immediately; parsing
+        Accepts a raw payload of log lines and returns immediately. Parsing
         happens asynchronously. Line formats are auto-detected per line:
         FluentBit JSON arrays, plain JSON objects (including nested and
         line-delimited), Common Log Format, and plain text all work. Payloads
-        are capped at 2 MiB. A 429 means the ingestion pipeline is saturated;
-        retry with backoff (FluentBit's default retry behavior is fine).
+        are capped at 2 MiB. A 429 means the ingestion pipeline is saturated.
+        Retry with backoff (FluentBit's default retry behavior is fine).
       operationId: ingestLogs
       security:
         - ApiKey: []
@@ -237,8 +237,8 @@ paths:
       description: |
         OTLP/HTTP metrics export endpoint. Accepts both binary protobuf
         (application/x-protobuf) and JSON (application/json) encodings of
-        ExportMetricsServiceRequest. Gauges and monotonic sums are stored;
-        histograms and exponential histograms are downcast to their _sum and
+        ExportMetricsServiceRequest. Gauges and monotonic sums are stored.
+        Histograms and exponential histograms are downcast to their _sum and
         _count series (typed as counters). Payloads are capped at 2 MiB.
       operationId: otlpMetrics
       security:
@@ -321,7 +321,7 @@ components:
       properties:
         sql:
           type: string
-          description: A SELECT statement. Timestamps are ms since epoch; log levels are 0=trace..5=fatal.
+          description: A SELECT statement. Timestamps are ms since epoch, log levels are 0=trace..5=fatal.
         max_rows:
           type: integer
           description: Row cap for this response (default 200, max 1000).
@@ -339,7 +339,7 @@ components:
         row_count: { type: integer }
         truncated:
           type: boolean
-          description: True when the row cap or the server-side scan cap cut the result; refine the query.
+          description: True when the row cap or the server-side scan cap cut the result. Refine the query.
     Error:
       type: object
       required:

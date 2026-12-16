@@ -161,7 +161,7 @@ func (e *Evaluator) recordError(ctx context.Context, a Alert, msg string, now in
 		return
 	}
 	if err := e.notifier.SendAlertFailure(ctx, a, msg, st.SinceMs); err != nil {
-		log.Warn().Err(err).Int64("alert", a.ID).Msg("could not announce a failing alert; will retry")
+		log.Warn().Err(err).Int64("alert", a.ID).Msg("could not announce a failing alert, will retry")
 		return
 	}
 	if err := e.store.MarkFailureNotified(ctx, a.ID, now); err != nil {

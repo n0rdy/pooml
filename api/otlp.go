@@ -244,7 +244,7 @@ func appendSumCount(rows []metrics.Row, base metrics.Row, name string, sum float
 func (ar *Router) warnDowncast(name, kind string) {
 	if _, seen := ar.downcastWarned.LoadOrStore(name, struct{}{}); !seen {
 		log.Warn().Str("metric", name).Str("kind", kind).
-			Msg("downcasting to _sum/_count counters; export pre-computed quantile gauges if you need percentiles")
+			Msg("downcasting to _sum/_count counters. Export pre-computed quantile gauges if you need percentiles")
 	}
 }
 

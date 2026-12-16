@@ -54,7 +54,7 @@ templ MetricsExplorerPage(v MetricsExplorerView, csrfToken string) {
 					<form method="get" action="/metrics-explorer" class="flex flex-col gap-2">
 						@QuickQueryBlock(v.DSL, true)
 						<span class="flex items-center justify-between">
-							<span class="text-sm opacity-80">SQL over <code class="font-mono">metrics</code> <span class="opacity-60">- the quick query compiles here; edit it and it's yours</span></span>
+							<span class="text-sm opacity-80">SQL over <code class="font-mono">metrics</code> <span class="opacity-60">- the quick query compiles here, edit it and it's yours</span></span>
 							<span class="text-sm opacity-60 flex items-center gap-3">
 								<button type="button" class="fmt-sql link link-primary" title="Format the SQL (Cmd/Ctrl+Shift+F)">format</button>
 								Cmd/Ctrl+Enter runs
@@ -73,7 +73,7 @@ templ MetricsExplorerPage(v MetricsExplorerView, csrfToken string) {
 								for _, s := range v.Snippets {
 									<button
 										type="button"
-										class="btn btn-sm btn-ghost border border-base-content/15 font-normal"
+										class={ btnChip }
 										data-snippet={ s.SQL }
 										data-dsl-snippet={ s.DSL }
 										title="Load into the editor (nothing runs until you hit Run)"
@@ -83,7 +83,7 @@ templ MetricsExplorerPage(v MetricsExplorerView, csrfToken string) {
 						}
 						<div class="flex items-center gap-2">
 							<button type="submit" class="btn btn-primary btn-sm">Run</button>
-							<a href="/metrics-explorer" class="btn btn-ghost btn-sm">Reset</a>
+							<a href="/metrics-explorer" class={ btnSecondary }>Reset</a>
 						</div>
 					</form>
 				</div>

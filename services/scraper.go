@@ -192,7 +192,7 @@ func (s *Scraper) familiesToRows(families map[string]*dto.MetricFamily, t Scrape
 			if !capped {
 				capped = true
 				log.Warn().Int64("target", t.ID).Int("cap", maxScrapeRows).
-					Msg("scrape exceeded max rows; extra samples dropped")
+					Msg("scrape exceeded max rows, extra samples dropped")
 			}
 			return
 		}
@@ -264,7 +264,7 @@ func redactURLError(err error) error {
 func (s *Scraper) warnDowncast(name, kind string) {
 	if _, seen := s.downcastWarned.LoadOrStore(name, struct{}{}); !seen {
 		log.Warn().Str("metric", name).Str("kind", kind).
-			Msg("downcasting to _sum/_count counters; buckets/quantiles are dropped")
+			Msg("downcasting to _sum/_count counters, buckets/quantiles are dropped")
 	}
 }
 

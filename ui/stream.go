@@ -169,7 +169,7 @@ func (ur *Router) streamPolling(req *http.Request, sw *sseWriter, lr logsRequest
 			for _, row := range res.Rows {
 				r, ok := rowFromResult(colIdx, row)
 				if !ok {
-					sw.event("streamerror", "live tail needs the full logs.* column set; showing periodic refresh is not available for this projection")
+					sw.event("streamerror", "live tail needs the full logs.* column set. Showing periodic refresh is not available for this projection")
 					sw.flush()
 					return
 				}

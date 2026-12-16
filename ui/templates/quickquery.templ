@@ -46,7 +46,7 @@ templ QuickQueryBlock(dsl string, legacy bool) {
 			</div>
 			<div class="flex items-end gap-2 flex-wrap">
 				<div class="qq-filters contents"></div>
-				<button type="button" class="qq-add-filter btn btn-ghost btn-sm mb-1" title="Add a key=value filter (service and host are columns; anything else matches labels)">+ filter</button>
+				<button type="button" class="qq-add-filter btn btn-ghost btn-sm mb-1" title="Add a key=value filter (service and host are columns, anything else matches labels)">+ filter</button>
 			</div>
 			<div class="flex items-end gap-2 flex-wrap">
 				<label class="flex flex-col gap-1">
@@ -391,8 +391,9 @@ templ QuickQueryModule() {
 				builder.classList.toggle("hidden", !isBuilder);
 				builder.classList.toggle("flex", isBuilder);
 				host.classList.toggle("hidden", isBuilder);
-				modeBuilder.classList.toggle("btn-primary", isBuilder);
-				modeText.classList.toggle("btn-primary", !isBuilder);
+				// seg-selected, not btn-primary: a mode is a choice, not the page's action
+				modeBuilder.classList.toggle("seg-selected", isBuilder);
+				modeText.classList.toggle("seg-selected", !isBuilder);
 			}
 			modeText.addEventListener("click", () => applyMode("text"));
 			modeBuilder.addEventListener("click", () => {

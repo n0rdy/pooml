@@ -148,9 +148,16 @@ func (ur *Router) NewRouter() *chi.Mux {
 
 		r.Get("/", ur.dashboardsPage)
 		r.Post("/", ur.createDashboard)
+		r.Get("/import", ur.importPage)
+		r.Post("/import", ur.importDashboard)
+		r.Get("/{id:[0-9]+}/rename", ur.renameForm)
+		r.Post("/{id:[0-9]+}/rename", ur.renameDashboard)
 		r.Get("/{id:[0-9]+}", ur.dashboardPage)
 		r.Delete("/{id:[0-9]+}", ur.deleteDashboard)
+		r.With(sameOriginOnly).Get("/{id:[0-9]+}/export", ur.exportDashboard)
+		r.Post("/{id:[0-9]+}/duplicate", ur.duplicateDashboard)
 		r.Post("/{id:[0-9]+}/panels", ur.createPanel)
+		r.Post("/{id:[0-9]+}/panels/{pid:[0-9]+}/move", ur.movePanel)
 		r.Get("/{id:[0-9]+}/panels/{pid:[0-9]+}", ur.panelFragment)
 		r.Put("/{id:[0-9]+}/panels/{pid:[0-9]+}", ur.updatePanel)
 		r.Delete("/{id:[0-9]+}/panels/{pid:[0-9]+}", ur.deletePanel)
@@ -248,7 +255,7 @@ func (ur *Router) homePage(w http.ResponseWriter, req *http.Request) {
 func (ur *Router) settingsPage(w http.ResponseWriter, req *http.Request) {
 	v, err := ur.settingsView(req, "", "")
 	if err != nil {
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	ur.render(w, req, http.StatusOK, templates.SettingsPage(v, nosurf.Token(req)))
@@ -267,7 +274,7 @@ func (ur *Router) createApiKey(w http.ResponseWriter, req *http.Request) {
 	}
 	v, err := ur.settingsView(req, newKey, errMsg)
 	if err != nil {
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	ur.render(w, req, status, templates.SettingsPage(v, nosurf.Token(req)))
@@ -281,12 +288,12 @@ func (ur *Router) deleteApiKey(w http.ResponseWriter, req *http.Request) {
 	}
 	if err := ur.ApiKeys.Revoke(req.Context(), id); err != nil {
 		log.Error().Err(err).Int64("id", id).Msg("revoke api key")
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	keys, err := ur.ApiKeys.List(req.Context())
 	if err != nil {
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	// HTMX swaps just the section
