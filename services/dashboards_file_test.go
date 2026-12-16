@@ -56,20 +56,20 @@ func TestMovePanel(t *testing.T) {
 	panels, _ := s.ListPanels(ctx, id)
 	a, c := panels[0].ID, panels[2].ID
 
-	if err := s.MovePanel(ctx, id, c, true); err != nil {
+	if err := s.MovePanel(ctx, id, c, true, 0); err != nil {
 		t.Fatal(err)
 	}
 	if got := panelTitles(t, s, id); got != "a,c,b" {
 		t.Errorf("c earlier = %s, want a,c,b", got)
 	}
-	if err := s.MovePanel(ctx, id, a, false); err != nil {
+	if err := s.MovePanel(ctx, id, a, false, 0); err != nil {
 		t.Fatal(err)
 	}
 	if got := panelTitles(t, s, id); got != "c,a,b" {
 		t.Errorf("a later = %s, want c,a,b", got)
 	}
 	// past either end: no-op, no error
-	if err := s.MovePanel(ctx, id, c, true); err != nil {
+	if err := s.MovePanel(ctx, id, c, true, 0); err != nil {
 		t.Fatal(err)
 	}
 	if got := panelTitles(t, s, id); got != "c,a,b" {
@@ -80,7 +80,7 @@ func TestMovePanel(t *testing.T) {
 	if _, err := pools.Meta.Exec("UPDATE dashboard_panels SET position = 0 WHERE dashboard_id = ?", id); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.MovePanel(ctx, id, a, false); err != nil { // ties fall back to id: a,b,c
+	if err := s.MovePanel(ctx, id, a, false, 0); err != nil { // ties fall back to id: a,b,c
 		t.Fatal(err)
 	}
 	if got := panelTitles(t, s, id); got != "b,a,c" {
@@ -92,8 +92,28 @@ func TestMovePanel(t *testing.T) {
 		t.Errorf("positions not renumbered: %d distinct", distinct)
 	}
 
+	// a caller that says which neighbour it saw is refused when the stored
+	// order disagrees (a stale tab), and then nothing moves
+	now, _ := s.ListPanels(ctx, id) // b, a, c
+	bID, aID, cID := now[0].ID, now[1].ID, now[2].ID
+	if err := s.MovePanel(ctx, id, aID, false, bID); !errors.Is(err, ErrOrderChanged) {
+		t.Errorf("stale neighbour = %v, want ErrOrderChanged", err)
+	}
+	if err := s.MovePanel(ctx, id, cID, false, aID); !errors.Is(err, ErrOrderChanged) {
+		t.Errorf("stale move past the end = %v, want ErrOrderChanged", err)
+	}
+	if got := panelTitles(t, s, id); got != "b,a,c" {
+		t.Errorf("refused moves changed the order: %s", got)
+	}
+	if err := s.MovePanel(ctx, id, aID, false, cID); err != nil {
+		t.Errorf("move with the right neighbour: %v", err)
+	}
+	if got := panelTitles(t, s, id); got != "b,c,a" {
+		t.Errorf("checked move = %s, want b,c,a", got)
+	}
+
 	other := newDashboardWithPanels(t, s, "metrics", "x")
-	if err := s.MovePanel(ctx, other, a, true); !errors.Is(err, ErrPanelNotFound) {
+	if err := s.MovePanel(ctx, other, a, true, 0); !errors.Is(err, ErrPanelNotFound) {
 		t.Errorf("panel of another dashboard = %v, want ErrPanelNotFound", err)
 	}
 }
@@ -348,13 +368,59 @@ func TestQuickQueryPanelValidation(t *testing.T) {
 	}
 }
 
+// ImportDashboard enforces the name and type itself: its caller may have
+// changed them after ParseDashboardFile (the import page's name field does).
+func TestImportDashboardValidatesNameAndType(t *testing.T) {
+	pools := newTestPools(t)
+	s := NewDashboardsService(pools.Meta)
+	ctx := context.Background()
+	f := DashboardFile{Format: 1, Name: "ok", Type: "metrics", Panels: []PanelFile{{Title: "t", Query: "SELECT COUNT(*) FROM metrics", Width: 1}}}
+	count := func() (n int) {
+		pools.Meta.QueryRow("SELECT COUNT(*) FROM dashboards").Scan(&n)
+		return n
+	}
+	var field *FieldError
+	for label, name := range map[string]string{"over 100 bytes in under 100 characters": strings.Repeat("é", 51), "blank": "   "} {
+		bad := f
+		bad.Name = name
+		if _, err := s.ImportDashboard(ctx, bad, 0); !errors.As(err, &field) || field.Key != "name" {
+			t.Errorf("%s: %v, want a name FieldError", label, err)
+		}
+	}
+	bad := f
+	bad.Type = "traces"
+	if _, err := s.ImportDashboard(ctx, bad, 0); !errors.As(err, &field) || field.Key != "type" {
+		t.Errorf("bad type: %v, want a type FieldError", err)
+	}
+	if count() != 0 {
+		t.Fatal("an invalid import wrote a dashboard")
+	}
+	// whatever gets stored can be exported and read back
+	f.Name = "  " + strings.Repeat("é", 50) + "  "
+	id, err := s.ImportDashboard(ctx, f, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exported, _ := s.ExportDashboard(ctx, id)
+	var buf bytes.Buffer
+	WriteDashboardFile(&buf, exported)
+	if back, err := ParseDashboardFile(buf.Bytes()); err != nil || back.Name != strings.Repeat("é", 50) {
+		t.Errorf("a stored dashboard's own export does not read back: %v", err)
+	}
+	// replace is held to the same rule
+	f.Name = strings.Repeat("é", 51)
+	if _, err := s.ImportDashboard(ctx, f, id); !errors.As(err, &field) {
+		t.Errorf("replace with an over-long name: %v", err)
+	}
+}
+
 func TestDuplicateDashboard(t *testing.T) {
 	pools := newTestPools(t)
 	s := NewDashboardsService(pools.Meta)
 	ctx := context.Background()
 	id := newDashboardWithPanels(t, s, "metrics", "a", "b")
 	panels, _ := s.ListPanels(ctx, id)
-	if err := s.MovePanel(ctx, id, panels[1].ID, true); err != nil {
+	if err := s.MovePanel(ctx, id, panels[1].ID, true, 0); err != nil {
 		t.Fatal(err)
 	}
 

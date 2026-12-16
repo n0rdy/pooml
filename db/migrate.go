@@ -27,6 +27,10 @@ const (
 func MigrateAll(dbDir string) {
 	migrateOne("logs", filepath.Join(dbDir, logsDBFile), logsMigrationsFS, "migrations/logs")
 	migrateOne("metrics", filepath.Join(dbDir, metricsDBFile), metricsMigrationsFS, "migrations/metrics")
+	// the data half of meta 000005; a no-op once its index exists
+	if err := dedupeDashboardNames(filepath.Join(dbDir, metaDBFile)); err != nil {
+		log.Fatal().Err(err).Str("db", "meta").Msg("failed to make dashboard names unique")
+	}
 	migrateOne("meta", filepath.Join(dbDir, metaDBFile), metaMigrationsFS, "migrations/meta")
 }
 

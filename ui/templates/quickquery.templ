@@ -231,6 +231,9 @@ templ QuickQueryModule() {
 			const themeComp = new Compartment();
 			let compileTimer = null;
 			let populateBuilderNext = false;
+			// false while a saved expression is still on its way into the builder:
+			// syncing from a blank builder would overwrite that expression
+			let builderReady = true;
 
 			const ph = container.querySelector(".qq-ph");
 			const setPh = (t) => { ph.textContent = t; };
@@ -282,6 +285,7 @@ templ QuickQueryModule() {
 				return t;
 			}
 			function syncFromBuilder() {
+				if (!builderReady) return;
 				const t = buildDSLText();
 				bPreview.textContent = t;
 				if (t === view.state.doc.toString()) return;
@@ -318,6 +322,12 @@ templ QuickQueryModule() {
 				fetch("/metrics-explorer/compile?dsl=" + encodeURIComponent(text))
 					.then((r) => r.json())
 					.then((res) => {
+						// parsed comes back whenever the text parses, even if it
+						// cannot compile yet (by service, metric has no data)
+						if (populateBuilderNext && res.parsed) {
+							populateBuilder(res.parsed);
+							populateBuilderNext = false;
+						}
 						if (res.error) {
 							hint.textContent = res.error;
 							hint.classList.remove("hidden");
@@ -330,10 +340,6 @@ templ QuickQueryModule() {
 						const sv = sqlView();
 						if (sv && res.sql !== sv.state.doc.toString()) {
 							sv.dispatch({ changes: { from: 0, to: sv.state.doc.length, insert: res.sql } });
-						}
-						if (populateBuilderNext && res.parsed) {
-							populateBuilder(res.parsed);
-							populateBuilderNext = false;
 						}
 					})
 					.catch(() => {});
@@ -387,6 +393,10 @@ templ QuickQueryModule() {
 			}
 			function applyMode(mode) {
 				localStorage.setItem(MODE_KEY, mode);
+				showMode(mode);
+			}
+			// showMode without the remembering: a forced fallback is not a preference
+			function showMode(mode) {
 				const isBuilder = mode === "builder";
 				builder.classList.toggle("hidden", !isBuilder);
 				builder.classList.toggle("flex", isBuilder);
@@ -450,10 +460,20 @@ templ QuickQueryModule() {
 			applyMode(initialMode);
 			const initial = view.state.doc.toString().trim();
 			if (initial) {
+				builderReady = false;
 				fetch("/metrics-explorer/compile?dsl=" + encodeURIComponent(initial))
 					.then((r) => r.json())
-					.then((res) => { if (res.parsed) populateBuilder(res.parsed); })
-					.catch(() => {});
+					.then((res) => {
+						// a saved expression the builder cannot show goes to text
+						// mode: a blank builder would replace it on the first edit
+						if (res.parsed) populateBuilder(res.parsed); else showMode("text");
+						if (res.error) {
+							hint.textContent = res.error;
+							hint.classList.remove("hidden");
+						}
+					})
+					.catch(() => showMode("text"))
+					.finally(() => { builderReady = true; });
 			}
 		}
 

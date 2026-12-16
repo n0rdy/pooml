@@ -261,6 +261,24 @@ func TestDashboardImportFlow(t *testing.T) {
 		t.Errorf("import under a chosen name = %d", resp.StatusCode)
 	}
 
+	// a name typed on the choice page is held to the same rules as any other:
+	// 51 accented letters pass the field's maxlength but are over 100 bytes
+	tooLong := strings.Repeat("é", 51)
+	dashboardsBefore := 0
+	cl.pools.Meta.QueryRow("SELECT COUNT(*) FROM dashboards").Scan(&dashboardsBefore)
+	resp, page = imp("", map[string]string{"mode": "new", "name": tooLong, "json": string(clash)})
+	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(page, "name must be 1-100 characters. Pick another.") || !strings.Contains(page, `name="name" value="`+tooLong+`"`) {
+		t.Errorf("over-long typed name = %d, want it refused beside the field with the input kept", resp.StatusCode)
+	}
+	if strings.Contains(page, `id="import-json"`) {
+		t.Error("a bad typed name is not a problem in the file: it should not land on the import page")
+	}
+	dashboardsAfter := 0
+	cl.pools.Meta.QueryRow("SELECT COUNT(*) FROM dashboards").Scan(&dashboardsAfter)
+	if dashboardsAfter != dashboardsBefore {
+		t.Error("an over-long name was stored")
+	}
+
 	// pasted text works without a file; a plain urlencoded post too
 	f.Name = "pasted"
 	pasted, _ := json.Marshal(f)
@@ -554,6 +572,29 @@ func TestPanelMoveAndDuplicate(t *testing.T) {
 	}
 	if s := move(third, "sideways"); s != http.StatusBadRequest {
 		t.Errorf("bad dir = %d", s)
+	}
+	// the page says which neighbour it shows. A stale one (another tab moved
+	// things) is a 409, which the page answers by reloading, and nothing moves
+	var one, two string
+	cl.pools.Meta.QueryRow("SELECT id FROM dashboard_panels WHERE title = 'one'").Scan(&one)
+	cl.pools.Meta.QueryRow("SELECT id FROM dashboard_panels WHERE title = 'two'").Scan(&two)
+	moveNextTo := func(pid, dir, neighbour string) int {
+		return cl.postForm(loc+"/panels/"+pid+"/move", url.Values{"csrf_token": {token}, "dir": {dir}, "neighbour": {neighbour}}).StatusCode
+	}
+	if s := moveNextTo(one, "later", two); s != http.StatusConflict { // stored: one, three, two
+		t.Errorf("stale neighbour = %d, want 409", s)
+	}
+	if got := cl.panelTitles(id); got != "one,three,two" {
+		t.Errorf("a refused move changed the order: %s", got)
+	}
+	if s := moveNextTo(one, "later", third); s != http.StatusNoContent || cl.panelTitles(id) != "three,one,two" {
+		t.Errorf("move with the right neighbour = %d, order %s", s, cl.panelTitles(id))
+	}
+	if s := moveNextTo(one, "earlier", third); s != http.StatusNoContent { // back, for the checks below
+		t.Fatalf("move back = %d", s)
+	}
+	if s := moveNextTo(one, "later", "abc"); s != http.StatusBadRequest {
+		t.Errorf("garbage neighbour = %d, want 400", s)
 	}
 	if s := move("99999", "earlier"); s != http.StatusNotFound {
 		t.Errorf("unknown panel = %d", s)

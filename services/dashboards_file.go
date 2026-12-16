@@ -89,7 +89,12 @@ const (
 	showAsAuto          = "auto" // metrics panels: pick line/bar/stat from the result shape
 )
 
-var ErrPanelNotFound = errors.New("panel not found")
+var (
+	ErrPanelNotFound = errors.New("panel not found")
+	// ErrOrderChanged: the caller's view of the order is stale (another tab
+	// moved or deleted a panel), so the move it asked for is not the one it saw.
+	ErrOrderChanged = errors.New("the panel order changed elsewhere")
+)
 
 // ParseDashboardFile is strict about unknown fields: a typo in a hand-edited
 // file ("chart-type") must fail loudly, not import as a silent default.
@@ -190,6 +195,15 @@ func (pf PanelFile) panel() Panel {
 // that dashboard's name, description and panels for f's, keeping its id (and
 // so its URL). All or nothing: every panel validates before anything is written.
 func (s *DashboardsService) ImportDashboard(ctx context.Context, f DashboardFile, replaceID int64) (int64, error) {
+	// not only ParseDashboardFile's job: a caller may change the name after
+	// parsing (the import page's "another name" field does)
+	f.Name = strings.TrimSpace(f.Name)
+	if err := validateDashboardName(f.Name); err != nil {
+		return 0, &FieldError{"name", err}
+	}
+	if err := validateDashboardType(f.Type); err != nil {
+		return 0, &FieldError{"type", err}
+	}
 	panels := make([]Panel, 0, len(f.Panels))
 	for i, pf := range f.Panels {
 		p := pf.panel()
@@ -303,8 +317,9 @@ func copyName(name string, n int) string {
 
 // MovePanel swaps a panel with its neighbour in display order and renumbers
 // the dashboard 0..n-1, which also heals duplicate or gapped positions.
-// Moving past either end is a no-op.
-func (s *DashboardsService) MovePanel(ctx context.Context, dashboardID, panelID int64, earlier bool) error {
+// expectNeighbour (0 = don't check) is the panel the caller saw next to it:
+// a different stored neighbour is ErrOrderChanged and nothing moves.
+func (s *DashboardsService) MovePanel(ctx context.Context, dashboardID, panelID int64, earlier bool, expectNeighbour int64) error {
 	tx, err := s.metaDB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -340,8 +355,12 @@ func (s *DashboardsService) MovePanel(ctx context.Context, dashboardID, panelID 
 	if earlier {
 		to = at - 1
 	}
-	if to < 0 || to >= len(ids) {
-		return nil
+	atEnd := to < 0 || to >= len(ids)
+	if expectNeighbour != 0 && (atEnd || ids[to] != expectNeighbour) {
+		return ErrOrderChanged
+	}
+	if atEnd {
+		return nil // moving past either end is a no-op
 	}
 	ids[at], ids[to] = ids[to], ids[at]
 	for pos, id := range ids {

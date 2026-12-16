@@ -446,7 +446,10 @@ templ panelMoveScript() {
 					const s = earlier ? card.previousElementSibling : card.nextElementSibling;
 					return s && s.classList.contains("panel-card") ? s : null;
 				};
-				if (!neighbour()) return;
+				// the server swaps against the STORED order: say which neighbour this
+				// page shows, so a stale tab gets a 409 instead of a different move
+				const expected = neighbour();
+				if (!expected) return;
 				const hadFocus = document.activeElement === btn;
 				moving = true;
 				region.classList.add("is-moving");
@@ -455,15 +458,17 @@ templ panelMoveScript() {
 					const resp = await fetch(btn.dataset.moveUrl, {
 						method: "POST",
 						headers: { "X-CSRF-Token": region.dataset.csrf, "Content-Type": "application/x-www-form-urlencoded" },
-						body: new URLSearchParams({ dir: btn.dataset.dir }),
+						body: new URLSearchParams({ dir: btn.dataset.dir, neighbour: expected.dataset.panelId || "" }),
 					});
 					// not resp.ok: a dead session answers with a redirect that fetch follows to a 200 login page
 					stored = resp.status === 204;
 				} catch (_) {}
 				moving = false;
 				region.classList.remove("is-moving");
+				// a neighbour deleted or swapped while this was in flight means the
+				// server did not swap what the page is about to
 				const sibling = neighbour();
-				if (!stored || !sibling) { location.reload(); return; }
+				if (!stored || sibling !== expected) { location.reload(); return; }
 				const ref = earlier ? sibling : sibling.nextElementSibling;
 				const place = () => {
 					// insertBefore, not moveBefore: in Chrome the moved card kept the
@@ -514,7 +519,7 @@ templ PanelsRegion(dashboardID int64, dashboardType string, panels []services.Pa
 }
 
 templ PanelCard(p services.Panel, csrfToken string) {
-	<div id={ fmt.Sprintf("panel-card-%d", p.ID) } class={ "panel-card card bg-base-100 min-w-0", panelWidthClass(p.Width) }>
+	<div id={ fmt.Sprintf("panel-card-%d", p.ID) } data-panel-id={ fmt.Sprint(p.ID) } class={ "panel-card card bg-base-100 min-w-0", panelWidthClass(p.Width) }>
 		<div class="card-body py-3 gap-2">
 			<div class="flex items-center justify-between gap-2">
 				<h3 class="card-title text-sm truncate min-w-0" title={ panelSource(p) }>{ p.Title }</h3>
@@ -642,7 +647,7 @@ templ shapedTable(s ShapedResult, heightClass string) {
 
 // PanelEditCard swaps a panel card for its inline edit form.
 templ PanelEditCard(p services.Panel, dashboardType string, errMsg string, csrfToken string) {
-	<div class={ "panel-card card bg-base-100 border border-primary/40 md:col-span-3" }>
+	<div data-panel-id={ fmt.Sprint(p.ID) } class={ "panel-card card bg-base-100 border border-primary/40 md:col-span-3" }>
 		<div class="card-body py-4 gap-3">
 			if errMsg != "" {
 				<div role="alert" class="alert alert-error text-sm">{ errMsg }</div>

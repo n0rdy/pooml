@@ -93,21 +93,9 @@ func (ur *Router) compileDSL(w http.ResponseWriter, req *http.Request) {
 		respond(dslCompileResponse{Error: err.Error()})
 		return
 	}
-	var services []string
-	if d.NeedsServices() {
-		services = ur.servicesForMetric(req, d.Metric)
-	}
-	sql, err := d.SQL(services)
-	if err != nil {
-		respond(dslCompileResponse{Error: err.Error()})
-		return
-	}
-	// the compiler must never emit SQL its own explorer would reject
-	if _, err := query.ValidateIn(sql, query.ScopeMetrics); err != nil {
-		log.Error().Err(err).Str("dsl", req.URL.Query().Get("dsl")).Msg("DSL compiled invalid SQL")
-		respond(dslCompileResponse{Error: "internal compile error, please report this one"})
-		return
-	}
+	// parsed goes out whenever the expression PARSES, even when it cannot
+	// compile yet (by service, no data): the builder must be able to show a
+	// saved expression, or it sits blank and overwrites it on the first edit
 	parsed := &dslParsedJSON{
 		Verb:      d.Verb,
 		Metric:    d.Metric,
@@ -118,6 +106,21 @@ func (ur *Router) compileDSL(w http.ResponseWriter, req *http.Request) {
 	}
 	for _, f := range d.Filters {
 		parsed.Filters = append(parsed.Filters, dslFilterJSON{Key: f.Key, Value: f.Value})
+	}
+	var services []string
+	if d.NeedsServices() {
+		services = ur.servicesForMetric(req, d.Metric)
+	}
+	sql, err := d.SQL(services)
+	if err != nil {
+		respond(dslCompileResponse{Error: err.Error(), Parsed: parsed})
+		return
+	}
+	// the compiler must never emit SQL its own explorer would reject
+	if _, err := query.ValidateIn(sql, query.ScopeMetrics); err != nil {
+		log.Error().Err(err).Str("dsl", req.URL.Query().Get("dsl")).Msg("DSL compiled invalid SQL")
+		respond(dslCompileResponse{Error: "internal compile error, please report this one", Parsed: parsed})
+		return
 	}
 	respond(dslCompileResponse{SQL: sql, Parsed: parsed, Hint: ur.counterHint(req, d)})
 }

@@ -153,6 +153,7 @@ func (ur *Router) importDashboard(w http.ResponseWriter, req *http.Request) {
 	}
 
 	var replaceID int64
+	nameFromForm := false
 	switch mode {
 	case "replace":
 		if source == nil {
@@ -162,7 +163,7 @@ func (ur *Router) importDashboard(w http.ResponseWriter, req *http.Request) {
 		replaceID = source.ID
 	case "new":
 		if name := strings.TrimSpace(req.PostFormValue("name")); name != "" {
-			f.Name = name
+			f.Name, nameFromForm = name, true
 		}
 	default:
 		_, err := ur.Dashboards.DashboardByName(ctx, f.Name)
@@ -178,8 +179,13 @@ func (ur *Router) importDashboard(w http.ResponseWriter, req *http.Request) {
 
 	id, err := ur.Dashboards.ImportDashboard(ctx, f, replaceID)
 	var taken *services.NameTakenError
+	var field *services.FieldError
 	switch {
 	case errors.As(err, &taken) && mode == "new":
+		choose(err.Error())
+		return
+	case errors.As(err, &field) && field.Key == "name" && nameFromForm:
+		// the typed name is the problem, not the file: say so beside the field
 		choose(err.Error())
 		return
 	case err != nil:
@@ -250,18 +256,29 @@ func (ur *Router) duplicateDashboard(w http.ResponseWriter, req *http.Request) {
 }
 
 // movePanel answers 204: the client moves the card node itself, so no panel
-// re-runs its query and no chart canvas is swapped out.
+// re-runs its query and no chart canvas is swapped out. 409 means the page's
+// order is stale, and the client reloads.
 func (ur *Router) movePanel(w http.ResponseWriter, req *http.Request) {
 	dashboardID, err1 := strconv.ParseInt(chi.URLParam(req, "id"), 10, 64)
 	panelID, err2 := strconv.ParseInt(chi.URLParam(req, "pid"), 10, 64)
 	dir := req.PostFormValue("dir")
-	if err1 != nil || err2 != nil || (dir != "earlier" && dir != "later") {
+	// neighbour is the panel the page shows next to this one; absent = unchecked
+	neighbour, err3 := int64(0), error(nil)
+	if v := req.PostFormValue("neighbour"); v != "" {
+		neighbour, err3 = strconv.ParseInt(v, 10, 64)
+	}
+	if err1 != nil || err2 != nil || err3 != nil || (dir != "earlier" && dir != "later") {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	err := ur.Dashboards.MovePanel(req.Context(), dashboardID, panelID, dir == "earlier")
+	err := ur.Dashboards.MovePanel(req.Context(), dashboardID, panelID, dir == "earlier", neighbour)
 	if errors.Is(err, services.ErrPanelNotFound) {
 		http.NotFound(w, req)
+		return
+	}
+	if errors.Is(err, services.ErrOrderChanged) {
+		// the page is stale (another tab): it reloads on anything but 204
+		http.Error(w, err.Error(), http.StatusConflict)
 		return
 	}
 	if err != nil {
