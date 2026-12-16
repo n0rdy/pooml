@@ -68,6 +68,10 @@ func TestUniqueDashboardNamesMigration(t *testing.T) {
 	if _, err := conn.Exec(string(up)); err != nil {
 		t.Fatalf("index creation failed after the rename: %v", err)
 	}
+	// a hand repair after a crash runs the same file again, with the index there
+	if _, err := conn.Exec(string(up)); err != nil {
+		t.Errorf("running the migration a second time: %v", err)
+	}
 
 	got := namesByID(t, conn)
 	// the oldest of each name, and every name that was unique, is untouched

@@ -188,6 +188,11 @@ func (ur *Router) importDashboard(w http.ResponseWriter, req *http.Request) {
 		// the typed name is the problem, not the file: say so beside the field
 		choose(err.Error())
 		return
+	case errors.As(err, &taken):
+		// a replace whose file was renamed onto another dashboard's name: the
+		// fix is in the file, so point at its name line
+		fail(&services.FieldError{Key: "name", Err: err})
+		return
 	case err != nil:
 		fail(err)
 		return

@@ -185,6 +185,22 @@ func TestDashboardImportFlow(t *testing.T) {
 		t.Errorf("replaced: order %s, name %q", got, name(loc))
 	}
 
+	// a replace whose file was renamed onto ANOTHER dashboard's name is a 400
+	// on the import page, pointing at the file's name line (that is the fix)
+	other := cl.postForm("/dashboards", url.Values{"csrf_token": {token}, "name": {"taken elsewhere"}, "type": {"metrics"}}).Header.Get("Location")
+	f.Name = "Taken Elsewhere"
+	renamed, _ := json.MarshalIndent(f, "", "  ")
+	nameLine := 1 + strings.Count(string(renamed[:strings.Index(string(renamed), `"name"`)]), "\n")
+	resp, page = imp("", map[string]string{"mode": "replace", "json": string(renamed)})
+	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(page, fmt.Sprintf(`a dashboard named "Taken Elsewhere" already exists (line %d)`, nameLine)) ||
+		!strings.Contains(page, fmt.Sprintf(`data-err-from="%d"`, nameLine)) || !strings.Contains(page, `id="import-json"`) {
+		t.Errorf("replace onto a taken name = %d, want 400 on the import page with the name line (%d) marked", resp.StatusCode, nameLine)
+	}
+	if got := cl.panelTitles(id); got != "three,two,one" || name(loc) != "shop v2" || name(other) != "taken elsewhere" {
+		t.Errorf("a refused replace changed something: %s / %q", got, name(loc))
+	}
+	f.Name = "shop v2"
+
 	// keep both: the original export goes in as a new dashboard. "shop" is
 	// free again now, so it keeps its own name
 	resp, _ = imp("", map[string]string{"mode": "new", "json": exported})

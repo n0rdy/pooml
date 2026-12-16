@@ -460,7 +460,10 @@ templ QuickQueryModule() {
 			applyMode(initialMode);
 			const initial = view.state.doc.toString().trim();
 			if (initial) {
+				// inert until the saved expression is in: an edit made before that
+				// was silently replaced when it arrived
 				builderReady = false;
+				builder.inert = true;
 				fetch("/metrics-explorer/compile?dsl=" + encodeURIComponent(initial))
 					.then((r) => r.json())
 					.then((res) => {
@@ -473,7 +476,7 @@ templ QuickQueryModule() {
 						}
 					})
 					.catch(() => showMode("text"))
-					.finally(() => { builderReady = true; });
+					.finally(() => { builderReady = true; builder.inert = false; });
 			}
 		}
 
