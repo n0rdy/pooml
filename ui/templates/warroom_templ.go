@@ -206,7 +206,7 @@ func warWindowCard(v WarRoomView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</div><label class=\"flex items-center gap-1 cursor-pointer text-sm shrink-0\" title=\"Pin the right edge to now; everything refreshes on its own\"><input type=\"checkbox\" id=\"war-follow\" name=\"follow\" value=\"1\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</div><label class=\"flex items-center gap-1 cursor-pointer text-sm shrink-0\" title=\"Pin the right edge to now. Everything refreshes on its own\"><input type=\"checkbox\" id=\"war-follow\" name=\"follow\" value=\"1\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -584,7 +584,7 @@ func warLogsCard(v WarRoomView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</div><div class=\"flex flex-col gap-1\"><span class=\"flex items-center justify-between\"><span class=\"text-sm opacity-80\">SQL over <code class=\"font-mono\">logs</code> <span class=\"opacity-60\">- the window's <code class=\"font-mono\">timestamp BETWEEN</code> is added on top; default keeps it to warnings and up</span></span> <span class=\"text-sm opacity-60 hidden sm:flex items-center gap-3\"><button type=\"button\" class=\"fmt-sql link link-primary\" title=\"Format the SQL (Cmd/Ctrl+Shift+F)\">format</button> Cmd/Ctrl+Enter runs</span></span> <textarea name=\"q\" class=\"hidden\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</div><div class=\"flex flex-col gap-1\"><span class=\"flex items-center justify-between\"><span class=\"text-sm opacity-80\">SQL over <code class=\"font-mono\">logs</code> <span class=\"opacity-60\">- the window's <code class=\"font-mono\">timestamp BETWEEN</code> is added on top, default keeps it to warnings and up</span></span> <span class=\"text-sm opacity-60 hidden sm:flex items-center gap-3\"><button type=\"button\" class=\"fmt-sql link link-primary\" title=\"Format the SQL (Cmd/Ctrl+Shift+F)\">format</button> Cmd/Ctrl+Enter runs</span></span> <textarea name=\"q\" class=\"hidden\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -623,7 +623,47 @@ func warLogsCard(v WarRoomView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "\"></div></div><div class=\"flex items-center gap-2\"><button type=\"submit\" class=\"btn btn-primary btn-sm\">Run</button> <a href=\"/war-room\" class=\"btn btn-ghost btn-sm\" title=\"Back to the default view: last hour, warnings and up\">Reset</a></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "\"></div></div><div class=\"flex items-center gap-2\"><button type=\"submit\" class=\"btn btn-primary btn-sm\">Run</button> ")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		{
+			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
+			templ_7745c5c3_Buffer := templ.GetBuffer()
+			var templ_7745c5c3_ElementScripts []templ.ComponentScript
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<a href=\"/war-room\" class=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var24 = []any{btnSecondary}
+			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var24...)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var25 string
+			templ_7745c5c3_Var25, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var24).String()).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 1, Col: 0}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var25)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "\" title=\"Back to the default view: last hour, warnings and up\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, ">Reset</a></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -631,7 +671,7 @@ func warLogsCard(v WarRoomView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "</div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "</div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -662,7 +702,7 @@ func warMini(v WarRoomView, oob bool) templ.Component {
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<div id=\"war-mini\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<div id=\"war-mini\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -670,7 +710,7 @@ func warMini(v WarRoomView, oob bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, " class=\"flex flex-col gap-1\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, " class=\"flex flex-col gap-1\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -684,12 +724,12 @@ func warMini(v WarRoomView, oob bool) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, ">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, ">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if v.MiniChart != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<div class=\"h-28 relative\"><canvas data-chart=\"wmini\"></canvas></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "<div class=\"h-28 relative\"><canvas data-chart=\"wmini\"></canvas></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -697,25 +737,25 @@ func warMini(v WarRoomView, oob bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "<span class=\"text-sm opacity-60\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<span class=\"text-sm opacity-60\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var25 string
-			templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(warMiniLabel(v))
+			var templ_7745c5c3_Var27 string
+			templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(warMiniLabel(v))
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 153, Col: 53}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -744,7 +784,7 @@ func warLogs(v WarRoomView, oob bool) templ.Component {
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<div id=\"war-logs\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "<div id=\"war-logs\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -752,7 +792,7 @@ func warLogs(v WarRoomView, oob bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, " class=\"flex flex-col gap-1\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, " class=\"flex flex-col gap-1\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -766,53 +806,53 @@ func warLogs(v WarRoomView, oob bool) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, ">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, ">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if v.Logs.Error != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "<div role=\"alert\" class=\"alert alert-error text-sm\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "<div role=\"alert\" class=\"alert alert-error text-sm\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var27 string
-			templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(v.Logs.Error)
+			var templ_7745c5c3_Var29 string
+			templ_7745c5c3_Var29, templ_7745c5c3_Err = templ.JoinStringErrs(v.Logs.Error)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 161, Col: 69}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var29))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else if v.Logs.IsViewer {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "<span class=\"text-sm opacity-70\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<span class=\"text-sm opacity-70\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var28 string
-			templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.JoinStringErrs(rowsLabel(len(v.Logs.Rows), v.Logs.Truncated))
+			var templ_7745c5c3_Var30 string
+			templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinStringErrs(rowsLabel(len(v.Logs.Rows), v.Logs.Truncated))
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 163, Col: 83}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var28))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "</span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if len(v.Logs.Rows) == 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "<p class=\"text-sm opacity-60 italic py-2\">Nothing in this window at these levels. Widen the window, or loosen the query.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<p class=\"text-sm opacity-60 italic py-2\">Nothing in this window at these levels. Widen the window, or loosen the query.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<div class=\"stream-scroll @container overflow-y-auto overflow-x-hidden h-[45vh] border border-base-content/15 rounded-box bg-base-100 flex flex-col p-1\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "<div class=\"stream-scroll @container overflow-y-auto overflow-x-hidden h-[45vh] border border-base-content/15 rounded-box bg-base-100 flex flex-col p-1\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -822,93 +862,93 @@ func warLogs(v WarRoomView, oob bool) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "</div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 61, "</div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, " <div class=\"overflow-x-auto max-h-96 border border-base-content/15 rounded-box bg-base-100\"><table class=\"table table-sm font-mono\"><thead><tr>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 62, " <div class=\"overflow-x-auto max-h-96 border border-base-content/15 rounded-box bg-base-100\"><table class=\"table table-sm font-mono\"><thead><tr>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, c := range v.Logs.Columns {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "<th>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 63, "<th>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var29 string
-				templ_7745c5c3_Var29, templ_7745c5c3_Err = templ.JoinStringErrs(c)
+				var templ_7745c5c3_Var31 string
+				templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.JoinStringErrs(c)
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 180, Col: 15}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var29))
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var31))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 61, "</th>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 64, "</th>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 62, "</tr></thead> <tbody>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 65, "</tr></thead> <tbody>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, row := range v.Logs.Cells {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 63, "<tr>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "<tr>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				for _, cell := range row {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 64, "<td class=\"max-w-md truncate\" title=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 67, "<td class=\"max-w-md truncate\" title=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var30 string
-					templ_7745c5c3_Var30, templ_7745c5c3_Err = templruntime.NewAttributeExpression(cell).Resolve(ctx)
+					var templ_7745c5c3_Var32 string
+					templ_7745c5c3_Var32, templ_7745c5c3_Err = templruntime.NewAttributeExpression(cell).Resolve(ctx)
 					if templ_7745c5c3_Err != nil {
 						return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 188, Col: 51}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var30)
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var32)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 65, "\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 68, "\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var31 string
-					templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.JoinStringErrs(cell)
+					var templ_7745c5c3_Var33 string
+					templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs(cell)
 					if templ_7745c5c3_Err != nil {
 						return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 188, Col: 60}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var31))
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var33))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "</td>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 69, "</td>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 67, "</tr>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 70, "</tr>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
 			if len(v.Logs.Cells) == 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 68, "<tr><td colspan=\"99\" class=\"text-center py-6 opacity-60 italic\">Zero rows in this window.</td></tr>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 71, "<tr><td colspan=\"99\" class=\"text-center py-6 opacity-60 italic\">Zero rows in this window.</td></tr>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 69, "</tbody></table></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 72, "</tbody></table></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 70, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 73, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -939,38 +979,38 @@ func warStreamRow(r LogRow) templ.Component {
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 71, "<div class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 74, "<div class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var33 = []any{"stream-row " + streamRowLayout}
-			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var33...)
+			var templ_7745c5c3_Var35 = []any{"stream-row " + streamRowLayout}
+			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var35...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var34 string
-			templ_7745c5c3_Var34, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var33).String()).Resolve(ctx)
+			var templ_7745c5c3_Var36 string
+			templ_7745c5c3_Var36, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var35).String()).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 1, Col: 0}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var34)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var36)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 72, "\" data-id=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 75, "\" data-id=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var35 string
-			templ_7745c5c3_Var35, templ_7745c5c3_Err = templruntime.NewAttributeExpression(rowID(r.ID)).Resolve(ctx)
+			var templ_7745c5c3_Var37 string
+			templ_7745c5c3_Var37, templ_7745c5c3_Err = templruntime.NewAttributeExpression(rowID(r.ID)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 205, Col: 69}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var35)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var37)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 73, "\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, "\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -984,33 +1024,33 @@ func warStreamRow(r LogRow) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 74, "><span class=\"font-mono text-sm opacity-70 whitespace-nowrap\" data-ts=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 77, "><span class=\"font-mono text-sm opacity-70 whitespace-nowrap\" data-ts=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var36 string
-		templ_7745c5c3_Var36, templ_7745c5c3_Err = templruntime.NewAttributeExpression(msString(r.Ts)).Resolve(ctx)
+		var templ_7745c5c3_Var38 string
+		templ_7745c5c3_Var38, templ_7745c5c3_Err = templruntime.NewAttributeExpression(msString(r.Ts)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 206, Col: 87}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var36)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var38)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 75, "\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var37 string
-		templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.JoinStringErrs(utcTime(r.Ts))
+		var templ_7745c5c3_Var39 string
+		templ_7745c5c3_Var39, templ_7745c5c3_Err = templ.JoinStringErrs(utcTime(r.Ts))
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 206, Col: 105}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var37))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var39))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, "</span> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "</span> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1018,25 +1058,25 @@ func warStreamRow(r LogRow) templ.Component {
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 77, "<span class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 80, "<span class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var38 = []any{levelClass(r.Level) + " " + streamLevelWidth}
-			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var38...)
+			var templ_7745c5c3_Var40 = []any{levelClass(r.Level) + " " + streamLevelWidth}
+			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var40...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var39 string
-			templ_7745c5c3_Var39, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var38).String()).Resolve(ctx)
+			var templ_7745c5c3_Var41 string
+			templ_7745c5c3_Var41, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var40).String()).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 1, Col: 0}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var39)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var41)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1050,33 +1090,33 @@ func warStreamRow(r LogRow) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, ">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 82, ">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var40 string
-		templ_7745c5c3_Var40, templ_7745c5c3_Err = templ.JoinStringErrs(levelName(r.Level))
+		var templ_7745c5c3_Var42 string
+		templ_7745c5c3_Var42, templ_7745c5c3_Err = templ.JoinStringErrs(levelName(r.Level))
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 207, Col: 83}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var40))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var42))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 80, "</span> <span class=\"badge badge-sm badge-outline font-mono shrink-0 w-28 max-w-full min-w-0 justify-center\"><span class=\"truncate\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "</span> <span class=\"badge badge-sm badge-outline font-mono shrink-0 w-28 max-w-full min-w-0 justify-center\"><span class=\"truncate\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var41 string
-		templ_7745c5c3_Var41, templ_7745c5c3_Err = templ.JoinStringErrs(r.Service)
+		var templ_7745c5c3_Var43 string
+		templ_7745c5c3_Var43, templ_7745c5c3_Err = templ.JoinStringErrs(r.Service)
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 208, Col: 137}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var41))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var43))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "</span></span> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 84, "</span></span> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1084,38 +1124,38 @@ func warStreamRow(r LogRow) templ.Component {
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 82, "<span class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 85, "<span class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var42 = []any{streamMsgLayout}
-			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var42...)
+			var templ_7745c5c3_Var44 = []any{streamMsgLayout}
+			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var44...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var43 string
-			templ_7745c5c3_Var43, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var42).String()).Resolve(ctx)
+			var templ_7745c5c3_Var45 string
+			templ_7745c5c3_Var45, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var44).String()).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 1, Col: 0}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var43)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var45)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "\" title=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 86, "\" title=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var44 string
-			templ_7745c5c3_Var44, templ_7745c5c3_Err = templruntime.NewAttributeExpression(r.Message).Resolve(ctx)
+			var templ_7745c5c3_Var46 string
+			templ_7745c5c3_Var46, templ_7745c5c3_Err = templruntime.NewAttributeExpression(r.Message).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 209, Col: 51}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var44)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var46)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 84, "\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 87, "\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1129,20 +1169,20 @@ func warStreamRow(r LogRow) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 85, ">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 88, ">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var45 string
-		templ_7745c5c3_Var45, templ_7745c5c3_Err = templ.JoinStringErrs(r.Message)
+		var templ_7745c5c3_Var47 string
+		templ_7745c5c3_Var47, templ_7745c5c3_Err = templ.JoinStringErrs(r.Message)
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 209, Col: 65}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var45))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var47))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 86, "</span></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 89, "</span></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1167,20 +1207,20 @@ func warRoomScript() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 87, "<style>\n\t\t#war-main canvas[data-chart] { cursor: crosshair; touch-action: none; }\n\t\t.war-brush-box {\n\t\t\tposition: absolute; top: 0; bottom: 0; z-index: 5;\n\t\t\tbackground: color-mix(in oklab, var(--color-primary) 25%, transparent);\n\t\t\tborder-left: 1px solid var(--color-primary);\n\t\t\tborder-right: 1px solid var(--color-primary);\n\t\t\tpointer-events: none;\n\t\t}\n\t\t/* the pinned time line, mirrored across every chart */\n\t\t.war-pin {\n\t\t\tposition: absolute; top: 0; bottom: 0; width: 0; z-index: 4;\n\t\t\tborder-left: 1px dashed var(--color-warning);\n\t\t\tpointer-events: none;\n\t\t}\n\t\t.war-pin[data-t]::after {\n\t\t\tcontent: attr(data-t);\n\t\t\tposition: absolute; top: 2px; left: 5px;\n\t\t\tfont-family: monospace; font-size: 11px; white-space: nowrap;\n\t\t\tcolor: var(--color-warning);\n\t\t\tbackground: color-mix(in oklab, var(--color-base-100) 85%, transparent);\n\t\t\tpadding: 0 4px; border-radius: 4px;\n\t\t}\n\t\t.war-pin-flip[data-t]::after { left: auto; right: 5px; }\n\t\t/* the log line nearest the pinned moment; inset shadow, not border,\n\t\t   so marking never shifts the row's content */\n\t\t.war-pin-row {\n\t\t\tbox-shadow: inset 3px 0 0 var(--color-warning);\n\t\t\tbackground: color-mix(in oklab, var(--color-warning) 8%, transparent);\n\t\t}\n\t\t@keyframes war-pin-flash {\n\t\t\t0% { background: color-mix(in oklab, var(--color-warning) 35%, transparent); }\n\t\t\t100% { background: color-mix(in oklab, var(--color-warning) 8%, transparent); }\n\t\t}\n\t\t.war-pin-row-flash { animation: war-pin-flash 1.2s ease-out; }\n\t</style><script nonce=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 90, "<style>\n\t\t#war-main canvas[data-chart] { cursor: crosshair; touch-action: none; }\n\t\t.war-brush-box {\n\t\t\tposition: absolute; top: 0; bottom: 0; z-index: 5;\n\t\t\tbackground: color-mix(in oklab, var(--color-primary) 25%, transparent);\n\t\t\tborder-left: 1px solid var(--color-primary);\n\t\t\tborder-right: 1px solid var(--color-primary);\n\t\t\tpointer-events: none;\n\t\t}\n\t\t/* the pinned time line, mirrored across every chart */\n\t\t.war-pin {\n\t\t\tposition: absolute; top: 0; bottom: 0; width: 0; z-index: 4;\n\t\t\tborder-left: 1px dashed var(--color-warning);\n\t\t\tpointer-events: none;\n\t\t}\n\t\t.war-pin[data-t]::after {\n\t\t\tcontent: attr(data-t);\n\t\t\tposition: absolute; top: 2px; left: 5px;\n\t\t\tfont-family: monospace; font-size: 11px; white-space: nowrap;\n\t\t\tcolor: var(--color-warning);\n\t\t\tbackground: color-mix(in oklab, var(--color-base-100) 85%, transparent);\n\t\t\tpadding: 0 4px; border-radius: 4px;\n\t\t}\n\t\t.war-pin-flip[data-t]::after { left: auto; right: 5px; }\n\t\t/* the log line nearest the pinned moment; inset shadow, not border,\n\t\t   so marking never shifts the row's content */\n\t\t.war-pin-row {\n\t\t\tbox-shadow: inset 3px 0 0 var(--color-warning);\n\t\t\tbackground: color-mix(in oklab, var(--color-warning) 8%, transparent);\n\t\t}\n\t\t@keyframes war-pin-flash {\n\t\t\t0% { background: color-mix(in oklab, var(--color-warning) 35%, transparent); }\n\t\t\t100% { background: color-mix(in oklab, var(--color-warning) 8%, transparent); }\n\t\t}\n\t\t.war-pin-row-flash { animation: war-pin-flash 1.2s ease-out; }\n\t</style><script nonce=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var47 string
-		templ_7745c5c3_Var47, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.GetNonce(ctx)).Resolve(ctx)
+		var templ_7745c5c3_Var49 string
+		templ_7745c5c3_Var49, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.GetNonce(ctx)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/warroom.templ`, Line: 250, Col: 36}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var47)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var49)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 88, "\">\n\t\t(() => {\n\t\t\tconst form = document.getElementById(\"war-form\");\n\t\t\tconst follow = document.getElementById(\"war-follow\");\n\n\t\t\tfunction submitWindow(from, to) {\n\t\t\t\tform.elements.from.value = Math.round(from);\n\t\t\t\tform.elements.to.value = Math.round(to);\n\t\t\t\tform.requestSubmit();\n\t\t\t}\n\n\t\t\tdocument.addEventListener(\"click\", (e) => {\n\t\t\t\tconst btn = e.target.closest(\"[data-span-ms]\");\n\t\t\t\tif (!btn) return;\n\t\t\t\tconst now = Date.now();\n\t\t\t\tsubmitWindow(now - Number(btn.dataset.spanMs), now);\n\t\t\t});\n\n\t\t\tfollow.addEventListener(\"change\", () => form.requestSubmit());\n\n\t\t\t// the label is server-rendered UTC; show it in local time\n\t\t\tfunction fmtWindow() {\n\t\t\t\tconst el = document.getElementById(\"war-window-label\");\n\t\t\t\tif (!el) return;\n\t\t\t\tconst f = (ms) => window.poomlTime.fmt(ms, false);\n\t\t\t\tel.querySelector('[data-win-part=\"from\"]').textContent = f(el.dataset.winFrom);\n\t\t\t\tel.querySelector('[data-win-part=\"to\"]').textContent = f(el.dataset.winTo);\n\t\t\t}\n\t\t\tfmtWindow();\n\t\t\tdocument.addEventListener(\"htmx:after:swap\", fmtWindow);\n\n\t\t\t// follow-now refresh: OOB fragments update charts and logs in place\n\t\t\tsetInterval(() => {\n\t\t\t\tif (!follow.checked) return;\n\t\t\t\tconst u = new URL(location);\n\t\t\t\tu.searchParams.set(\"frag\", \"panes\");\n\t\t\t\thtmx.ajax(\"GET\", u.pathname + u.search, { swap: \"none\" });\n\t\t\t}, 15000);\n\n\t\t\t// hand-rolled brush: drag across any chart selects the new window.\n\t\t\t// Charts use a category axis, so getValueForPixel yields an INDEX\n\t\t\t// into the payload's labelsMs - the index maps back to epoch ms.\n\t\t\tlet brush = null;\n\t\t\tfunction updateBox(e) {\n\t\t\t\tconst r = brush.wrap.getBoundingClientRect();\n\t\t\t\tconst a = Math.min(brush.x0, e.clientX) - r.left;\n\t\t\t\tconst b = Math.max(brush.x0, e.clientX) - r.left;\n\t\t\t\tbrush.box.style.left = a + \"px\";\n\t\t\t\tbrush.box.style.width = Math.max(1, b - a) + \"px\";\n\t\t\t}\n\t\t\tdocument.addEventListener(\"pointerdown\", (e) => {\n\t\t\t\tconst canvas = e.target.closest(\"#war-main canvas[data-chart]\");\n\t\t\t\tif (!canvas || e.button !== 0) return;\n\t\t\t\tconst chart = Chart.getChart(canvas);\n\t\t\t\tconst dataEl = document.getElementById(\"chart-data-\" + canvas.dataset.chart);\n\t\t\t\tif (!chart || !dataEl) return;\n\t\t\t\tconst ms = JSON.parse(dataEl.textContent).labelsMs || [];\n\t\t\t\tif (ms.length < 2) return;\n\t\t\t\te.preventDefault();\n\t\t\t\tconst box = document.createElement(\"div\");\n\t\t\t\tbox.className = \"war-brush-box\";\n\t\t\t\tcanvas.parentElement.appendChild(box);\n\t\t\t\tbrush = { canvas, chart, ms, wrap: canvas.parentElement, box, x0: e.clientX };\n\t\t\t\tupdateBox(e);\n\t\t\t});\n\t\t\tdocument.addEventListener(\"pointermove\", (e) => { if (brush) updateBox(e); });\n\t\t\tdocument.addEventListener(\"pointerup\", (e) => {\n\t\t\t\tif (!brush) return;\n\t\t\t\tconst { chart, ms, canvas, box, x0 } = brush;\n\t\t\t\tbox.remove();\n\t\t\t\tbrush = null;\n\t\t\t\tconst r = canvas.getBoundingClientRect();\n\t\t\t\tconst px0 = Math.min(x0, e.clientX) - r.left;\n\t\t\t\tconst px1 = Math.max(x0, e.clientX) - r.left;\n\t\t\t\tif (px1 - px0 < 5) { // a click, not a drag: pin the time line\n\t\t\t\t\tconst i = Math.max(0, Math.min(ms.length - 1, Math.round(chart.scales.x.getValueForPixel(px0))));\n\t\t\t\t\tconst bucket = ms[1] - ms[0];\n\t\t\t\t\tconst t = ms[i] + bucket / 2; // bucket center lands right on coarser charts too\n\t\t\t\t\tpinnedMs = pinnedMs === t ? null : t; // same spot toggles off\n\t\t\t\t\trenderPins({ scroll: true, flash: true, smooth: true });\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\tconst clamp = (i) => Math.max(0, Math.min(ms.length - 1, Math.round(i)));\n\t\t\t\tconst i0 = clamp(chart.scales.x.getValueForPixel(px0));\n\t\t\t\tconst i1 = clamp(chart.scales.x.getValueForPixel(px1));\n\t\t\t\tif (i1 <= i0) return;\n\t\t\t\tconst bucket = ms[1] - ms[0];\n\t\t\t\tconst from = ms[i0];\n\t\t\t\tlet to = ms[i1] + bucket; // the last selected bucket counts too\n\t\t\t\tif (to - from < 60000) to = from + 60000;\n\t\t\t\tfollow.checked = false; // zooming into the past is not \"now\"\n\t\t\t\tsubmitWindow(from, to);\n\t\t\t});\n\n\t\t\t// pinned time line: a click on any chart drops the same vertical\n\t\t\t// line on every chart, so metrics and logs read at one moment.\n\t\t\t// Fractional category index = (t - labels[0]) / bucket, and\n\t\t\t// getPixelForValue interpolates it - buckets differ per chart.\n\t\t\tlet pinnedMs = null;\n\t\t\tfunction renderPins(opts) {\n\t\t\t\topts = opts || {};\n\t\t\t\tdocument.querySelectorAll(\".war-pin\").forEach((el) => el.remove());\n\t\t\t\tmarkLogRow(opts);\n\t\t\t\tif (pinnedMs === null) return;\n\t\t\t\tlet labeled = false;\n\t\t\t\tdocument.querySelectorAll(\"#war-main canvas[data-chart]\").forEach((c) => {\n\t\t\t\t\tconst chart = Chart.getChart(c);\n\t\t\t\t\tconst dataEl = document.getElementById(\"chart-data-\" + c.dataset.chart);\n\t\t\t\t\tif (!chart || !dataEl) return;\n\t\t\t\t\tconst ms = JSON.parse(dataEl.textContent).labelsMs || [];\n\t\t\t\t\tif (ms.length < 2) return;\n\t\t\t\t\tconst idx = (pinnedMs - ms[0]) / (ms[1] - ms[0]);\n\t\t\t\t\tif (idx < -0.5 || idx > ms.length - 0.5) return;\n\t\t\t\t\tconst x = chart.scales.x.getPixelForValue(idx);\n\t\t\t\t\tif (!isFinite(x)) return;\n\t\t\t\t\tconst line = document.createElement(\"div\");\n\t\t\t\t\tline.className = \"war-pin\";\n\t\t\t\t\tline.style.left = x + \"px\";\n\t\t\t\t\tif (!labeled) { // the time itself, once - on the topmost chart\n\t\t\t\t\t\tline.dataset.t = new Date(pinnedMs).toLocaleTimeString(undefined, { hour12: false });\n\t\t\t\t\t\tif (x > c.getBoundingClientRect().width - 80) line.classList.add(\"war-pin-flip\");\n\t\t\t\t\t\tlabeled = true;\n\t\t\t\t\t}\n\t\t\t\t\tc.parentElement.appendChild(line);\n\t\t\t\t});\n\t\t\t}\n\t\t\t// markLogRow scrolls the logs pane to the line nearest the pinned\n\t\t\t// moment and marks it. Container scroll ONLY - the page viewport\n\t\t\t// never jumps because of a chart click. onlyIfMissing skips the\n\t\t\t// work when the marked row survived the swap (e.g. a detail\n\t\t\t// expansion settled, not a pane refresh) so it can't re-yank a\n\t\t\t// pane the user has scrolled elsewhere.\n\t\t\tfunction markLogRow(opts) {\n\t\t\t\tif (pinnedMs !== null && opts.onlyIfMissing && document.querySelector(\".war-pin-row\")) return;\n\t\t\t\tdocument.querySelectorAll(\".war-pin-row\").forEach((el) => el.classList.remove(\"war-pin-row\", \"war-pin-row-flash\"));\n\t\t\t\tif (pinnedMs === null) return;\n\t\t\t\tconst rows = document.querySelectorAll(\"#war-logs .stream-row\");\n\t\t\t\tlet target = null;\n\t\t\t\tfor (const row of rows) {\n\t\t\t\t\tconst ts = row.querySelector(\"[data-ts]\");\n\t\t\t\t\tif (ts && Number(ts.dataset.ts) >= pinnedMs) { target = row; break; }\n\t\t\t\t}\n\t\t\t\t// pin past the newest loaded line: the last row is the nearest\n\t\t\t\tif (!target && rows.length) target = rows[rows.length - 1];\n\t\t\t\tif (!target) return; // aggregation table, or an empty window\n\t\t\t\ttarget.classList.add(\"war-pin-row\");\n\t\t\t\tif (opts.flash) target.classList.add(\"war-pin-row-flash\");\n\t\t\t\tif (opts.scroll) {\n\t\t\t\t\tconst pane = target.closest(\".stream-scroll\");\n\t\t\t\t\tif (!pane) return;\n\t\t\t\t\tconst top = target.getBoundingClientRect().top - pane.getBoundingClientRect().top\n\t\t\t\t\t\t+ pane.scrollTop - pane.clientHeight / 2 + target.offsetHeight / 2;\n\t\t\t\t\tpane.scrollTo({ top, behavior: opts.smooth ? \"smooth\" : \"auto\" });\n\t\t\t\t}\n\t\t\t}\n\t\t\tdocument.addEventListener(\"keydown\", (e) => {\n\t\t\t\tif (e.key === \"Escape\" && pinnedMs !== null) { pinnedMs = null; renderPins(); }\n\t\t\t});\n\t\t\t// charts are rebuilt on follow refreshes and theme flips; re-drop\n\t\t\t// the line after they settle (chartScripts renders first: it\n\t\t\t// registered its after:swap listener before this one). The row\n\t\t\t// re-marks and re-scrolls only when the pane was actually replaced.\n\t\t\tdocument.addEventListener(\"htmx:after:swap\", () =>\n\t\t\t\trequestAnimationFrame(() => renderPins({ scroll: true, onlyIfMissing: true })));\n\t\t\tnew MutationObserver(() => requestAnimationFrame(() => renderPins({ onlyIfMissing: true })))\n\t\t\t\t.observe(document.documentElement, { attributes: true, attributeFilter: [\"data-theme\"] });\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 91, "\">\n\t\t(() => {\n\t\t\tconst form = document.getElementById(\"war-form\");\n\t\t\tconst follow = document.getElementById(\"war-follow\");\n\n\t\t\tfunction submitWindow(from, to) {\n\t\t\t\tform.elements.from.value = Math.round(from);\n\t\t\t\tform.elements.to.value = Math.round(to);\n\t\t\t\tform.requestSubmit();\n\t\t\t}\n\n\t\t\tdocument.addEventListener(\"click\", (e) => {\n\t\t\t\tconst btn = e.target.closest(\"[data-span-ms]\");\n\t\t\t\tif (!btn) return;\n\t\t\t\tconst now = Date.now();\n\t\t\t\tsubmitWindow(now - Number(btn.dataset.spanMs), now);\n\t\t\t});\n\n\t\t\tfollow.addEventListener(\"change\", () => form.requestSubmit());\n\n\t\t\t// the label is server-rendered UTC; show it in local time\n\t\t\tfunction fmtWindow() {\n\t\t\t\tconst el = document.getElementById(\"war-window-label\");\n\t\t\t\tif (!el) return;\n\t\t\t\tconst f = (ms) => window.poomlTime.fmt(ms, false);\n\t\t\t\tel.querySelector('[data-win-part=\"from\"]').textContent = f(el.dataset.winFrom);\n\t\t\t\tel.querySelector('[data-win-part=\"to\"]').textContent = f(el.dataset.winTo);\n\t\t\t}\n\t\t\tfmtWindow();\n\t\t\tdocument.addEventListener(\"htmx:after:swap\", fmtWindow);\n\n\t\t\t// follow-now refresh: OOB fragments update charts and logs in place\n\t\t\tsetInterval(() => {\n\t\t\t\tif (!follow.checked) return;\n\t\t\t\tconst u = new URL(location);\n\t\t\t\tu.searchParams.set(\"frag\", \"panes\");\n\t\t\t\thtmx.ajax(\"GET\", u.pathname + u.search, { swap: \"none\" });\n\t\t\t}, 15000);\n\n\t\t\t// hand-rolled brush: drag across any chart selects the new window.\n\t\t\t// Charts use a category axis, so getValueForPixel yields an INDEX\n\t\t\t// into the payload's labelsMs - the index maps back to epoch ms.\n\t\t\tlet brush = null;\n\t\t\tfunction updateBox(e) {\n\t\t\t\tconst r = brush.wrap.getBoundingClientRect();\n\t\t\t\tconst a = Math.min(brush.x0, e.clientX) - r.left;\n\t\t\t\tconst b = Math.max(brush.x0, e.clientX) - r.left;\n\t\t\t\tbrush.box.style.left = a + \"px\";\n\t\t\t\tbrush.box.style.width = Math.max(1, b - a) + \"px\";\n\t\t\t}\n\t\t\tdocument.addEventListener(\"pointerdown\", (e) => {\n\t\t\t\tconst canvas = e.target.closest(\"#war-main canvas[data-chart]\");\n\t\t\t\tif (!canvas || e.button !== 0) return;\n\t\t\t\tconst chart = Chart.getChart(canvas);\n\t\t\t\tconst dataEl = document.getElementById(\"chart-data-\" + canvas.dataset.chart);\n\t\t\t\tif (!chart || !dataEl) return;\n\t\t\t\tconst ms = JSON.parse(dataEl.textContent).labelsMs || [];\n\t\t\t\tif (ms.length < 2) return;\n\t\t\t\te.preventDefault();\n\t\t\t\tconst box = document.createElement(\"div\");\n\t\t\t\tbox.className = \"war-brush-box\";\n\t\t\t\tcanvas.parentElement.appendChild(box);\n\t\t\t\tbrush = { canvas, chart, ms, wrap: canvas.parentElement, box, x0: e.clientX };\n\t\t\t\tupdateBox(e);\n\t\t\t});\n\t\t\tdocument.addEventListener(\"pointermove\", (e) => { if (brush) updateBox(e); });\n\t\t\tdocument.addEventListener(\"pointerup\", (e) => {\n\t\t\t\tif (!brush) return;\n\t\t\t\tconst { chart, ms, canvas, box, x0 } = brush;\n\t\t\t\tbox.remove();\n\t\t\t\tbrush = null;\n\t\t\t\tconst r = canvas.getBoundingClientRect();\n\t\t\t\tconst px0 = Math.min(x0, e.clientX) - r.left;\n\t\t\t\tconst px1 = Math.max(x0, e.clientX) - r.left;\n\t\t\t\tif (px1 - px0 < 5) { // a click, not a drag: pin the time line\n\t\t\t\t\tconst i = Math.max(0, Math.min(ms.length - 1, Math.round(chart.scales.x.getValueForPixel(px0))));\n\t\t\t\t\tconst bucket = ms[1] - ms[0];\n\t\t\t\t\tconst t = ms[i] + bucket / 2; // bucket center lands right on coarser charts too\n\t\t\t\t\tpinnedMs = pinnedMs === t ? null : t; // same spot toggles off\n\t\t\t\t\trenderPins({ scroll: true, flash: true, smooth: true });\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\tconst clamp = (i) => Math.max(0, Math.min(ms.length - 1, Math.round(i)));\n\t\t\t\tconst i0 = clamp(chart.scales.x.getValueForPixel(px0));\n\t\t\t\tconst i1 = clamp(chart.scales.x.getValueForPixel(px1));\n\t\t\t\tif (i1 <= i0) return;\n\t\t\t\tconst bucket = ms[1] - ms[0];\n\t\t\t\tconst from = ms[i0];\n\t\t\t\tlet to = ms[i1] + bucket; // the last selected bucket counts too\n\t\t\t\tif (to - from < 60000) to = from + 60000;\n\t\t\t\tfollow.checked = false; // zooming into the past is not \"now\"\n\t\t\t\tsubmitWindow(from, to);\n\t\t\t});\n\n\t\t\t// pinned time line: a click on any chart drops the same vertical\n\t\t\t// line on every chart, so metrics and logs read at one moment.\n\t\t\t// Fractional category index = (t - labels[0]) / bucket, and\n\t\t\t// getPixelForValue interpolates it - buckets differ per chart.\n\t\t\tlet pinnedMs = null;\n\t\t\tfunction renderPins(opts) {\n\t\t\t\topts = opts || {};\n\t\t\t\tdocument.querySelectorAll(\".war-pin\").forEach((el) => el.remove());\n\t\t\t\tmarkLogRow(opts);\n\t\t\t\tif (pinnedMs === null) return;\n\t\t\t\tlet labeled = false;\n\t\t\t\tdocument.querySelectorAll(\"#war-main canvas[data-chart]\").forEach((c) => {\n\t\t\t\t\tconst chart = Chart.getChart(c);\n\t\t\t\t\tconst dataEl = document.getElementById(\"chart-data-\" + c.dataset.chart);\n\t\t\t\t\tif (!chart || !dataEl) return;\n\t\t\t\t\tconst ms = JSON.parse(dataEl.textContent).labelsMs || [];\n\t\t\t\t\tif (ms.length < 2) return;\n\t\t\t\t\tconst idx = (pinnedMs - ms[0]) / (ms[1] - ms[0]);\n\t\t\t\t\tif (idx < -0.5 || idx > ms.length - 0.5) return;\n\t\t\t\t\tconst x = chart.scales.x.getPixelForValue(idx);\n\t\t\t\t\tif (!isFinite(x)) return;\n\t\t\t\t\tconst line = document.createElement(\"div\");\n\t\t\t\t\tline.className = \"war-pin\";\n\t\t\t\t\tline.style.left = x + \"px\";\n\t\t\t\t\tif (!labeled) { // the time itself, once - on the topmost chart\n\t\t\t\t\t\tline.dataset.t = new Date(pinnedMs).toLocaleTimeString(undefined, { hour12: false });\n\t\t\t\t\t\tif (x > c.getBoundingClientRect().width - 80) line.classList.add(\"war-pin-flip\");\n\t\t\t\t\t\tlabeled = true;\n\t\t\t\t\t}\n\t\t\t\t\tc.parentElement.appendChild(line);\n\t\t\t\t});\n\t\t\t}\n\t\t\t// markLogRow scrolls the logs pane to the line nearest the pinned\n\t\t\t// moment and marks it. Container scroll ONLY - the page viewport\n\t\t\t// never jumps because of a chart click. onlyIfMissing skips the\n\t\t\t// work when the marked row survived the swap (e.g. a detail\n\t\t\t// expansion settled, not a pane refresh) so it can't re-yank a\n\t\t\t// pane the user has scrolled elsewhere.\n\t\t\tfunction markLogRow(opts) {\n\t\t\t\tif (pinnedMs !== null && opts.onlyIfMissing && document.querySelector(\".war-pin-row\")) return;\n\t\t\t\tdocument.querySelectorAll(\".war-pin-row\").forEach((el) => el.classList.remove(\"war-pin-row\", \"war-pin-row-flash\"));\n\t\t\t\tif (pinnedMs === null) return;\n\t\t\t\tconst rows = document.querySelectorAll(\"#war-logs .stream-row\");\n\t\t\t\tlet target = null;\n\t\t\t\tfor (const row of rows) {\n\t\t\t\t\tconst ts = row.querySelector(\"[data-ts]\");\n\t\t\t\t\tif (ts && Number(ts.dataset.ts) >= pinnedMs) { target = row; break; }\n\t\t\t\t}\n\t\t\t\t// pin past the newest loaded line: the last row is the nearest\n\t\t\t\tif (!target && rows.length) target = rows[rows.length - 1];\n\t\t\t\tif (!target) return; // aggregation table, or an empty window\n\t\t\t\ttarget.classList.add(\"war-pin-row\");\n\t\t\t\tif (opts.flash) target.classList.add(\"war-pin-row-flash\");\n\t\t\t\tif (opts.scroll) {\n\t\t\t\t\tconst pane = target.closest(\".stream-scroll\");\n\t\t\t\t\tif (!pane) return;\n\t\t\t\t\tconst top = target.getBoundingClientRect().top - pane.getBoundingClientRect().top\n\t\t\t\t\t\t+ pane.scrollTop - pane.clientHeight / 2 + target.offsetHeight / 2;\n\t\t\t\t\tpane.scrollTo({ top, behavior: opts.smooth ? \"smooth\" : \"auto\" });\n\t\t\t\t}\n\t\t\t}\n\t\t\tdocument.addEventListener(\"keydown\", (e) => {\n\t\t\t\tif (e.key === \"Escape\" && pinnedMs !== null) { pinnedMs = null; renderPins(); }\n\t\t\t});\n\t\t\t// charts are rebuilt on follow refreshes and theme flips; re-drop\n\t\t\t// the line after they settle (chartScripts renders first: it\n\t\t\t// registered its after:swap listener before this one). The row\n\t\t\t// re-marks and re-scrolls only when the pane was actually replaced.\n\t\t\tdocument.addEventListener(\"htmx:after:swap\", () =>\n\t\t\t\trequestAnimationFrame(() => renderPins({ scroll: true, onlyIfMissing: true })));\n\t\t\tnew MutationObserver(() => requestAnimationFrame(() => renderPins({ onlyIfMissing: true })))\n\t\t\t\t.observe(document.documentElement, { attributes: true, attributeFilter: [\"data-theme\"] });\n\t\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

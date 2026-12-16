@@ -18,7 +18,8 @@ unit - anything works).
 - **Metrics**: OTLP/HTTP push and Prometheus scrape targets, a quick-query builder that compiles to SQL
   (`increase(http_requests_total) per 1h last 24h by service`), charts. Two metric types on purpose: counters and
   gauges - histograms and summaries are downcast to their `_sum`/`_count` counter series
-- **Dashboards**: typed logs/metrics dashboards with stream, chart, and number panels
+- **Dashboards**: typed logs/metrics dashboards with stream, chart, and number panels. Export one to JSON to edit, keep,
+  duplicate, or import on another instance
 - **War Room**: metrics and logs on one timeline for incidents - one time window rules the page, drag across any chart
   to zoom, every view is a shareable URL. Alerts can carry a War Room link centered on the firing moment
 - **Alerts**: SQL-based alert rules on either signal, delivered via Pushover or Once Campfire. An alert whose
@@ -147,7 +148,7 @@ All configuration is via environment variables. Required variables fail fast at 
 
 | Variable                         | Default          | Purpose                                                                                                                                            |
 |----------------------------------|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `POOML_DB_DIR`                   | *required*       | Directory for `logs.db`, `metrics.db`, and `meta.db`. Created if missing; `~` expands.                                                             |
+| `POOML_DB_DIR`                   | *required*       | Directory for `logs.db`, `metrics.db`, and `meta.db`. Created if missing, `~` expands.                                                             |
 | `POOML_UI_SECRET`                | *required*       | UI login secret, min 32 chars.                                                                                                                     |
 | `POOML_ENCRYPTION_KEY`           | *required*       | Encrypts secrets stored in `meta.db` (S3 credentials, notification tokens), min 32 chars. Losing it means re-entering those secrets.               |
 | `POOML_ENV`                      | `pro`            | `local` / `pro`. Affects cookie Secure flag, HSTS, the CSRF origin check, log verbosity. See [Troubleshooting](#troubleshooting).                  |
@@ -159,7 +160,7 @@ All configuration is via environment variables. Required variables fail fast at 
 | `POOML_METRICS_AUTH_SECRET`      | -                | Required when metrics are enabled, min 32 chars. Sent as `X-API-Key` by scrapers.                                                                  |
 | `POOML_QUERY_API_ENABLED`        | `false`          | Expose the read-only SQL query API at `/api/v1/query/*`.                                                                                           |
 | `POOML_QUERY_API_AUTH_SECRET`    | -                | Required when the query API is enabled, min 32 chars. Sent as `X-API-Key`. Deliberately separate from ingest keys.                                 |
-| `POOML_PUBLIC_URL`               | -                | Where this pooml lives from the outside (e.g. `https://logs.example.com`). Optional; enables War Room links (and a link to the Alerts page) in alert notifications. |
+| `POOML_PUBLIC_URL`               | -                | Where this pooml lives from the outside (e.g. `https://logs.example.com`). Optional, enables War Room links (and a link to the Alerts page) in alert notifications. |
 | `POOML_SHUTDOWN_TIMEOUT_SECONDS` | `30`             | Hard deadline for graceful shutdown.                                                                                                               |
 
 ## Shipping logs
@@ -180,7 +181,7 @@ All configuration is via environment variables. Required variables fail fast at 
 
 ### Plain HTTP
 
-Anything that can POST works; the format of each line is auto-detected (JSON, CLF, plain text):
+Anything that can POST works. The format of each line is auto-detected (JSON, CLF, plain text):
 
 ```bash
 curl -X POST "http://your-pooml-host:8080/api/v1/ingest/my-service/my-host" \
@@ -239,7 +240,7 @@ hourly in small batches so ingestion never stalls, and freed pages are reclaimed
 
 Pooml backs up all three databases to any S3-compatible storage (AWS S3, Cloudflare R2, MinIO, Backblaze B2) on a cron
 schedule, using SQLite's online backup API - writes continue during the backup. Configure bucket, credentials, and
-schedule in Settings; credentials are encrypted at rest with `POOML_ENCRYPTION_KEY`.
+schedule in Settings. Credentials are encrypted at rest with `POOML_ENCRYPTION_KEY`.
 
 Each run uploads to one timestamped folder, so a restore is "take all three files from one folder" - stop pooml, place
 them in `POOML_DB_DIR`, start pooml:
@@ -273,7 +274,7 @@ mc ilm rule add --expire-days 30 --prefix "pooml/" myminio/my-backups
 ```
 
 The minimum credentials policy pooml needs is `s3:PutObject` on the bucket. Database files over 64 MB are uploaded in
-parts, which the same permission covers. If an upload fails midway, pooml tries to abort it; without
+parts, which the same permission covers. If an upload fails midway, pooml tries to abort it. Without
 `s3:AbortMultipartUpload` that attempt is refused and the orphaned parts stay until the lifecycle rule above expires
 them (the `AbortIncompleteMultipartUpload` line). Granting `s3:AbortMultipartUpload` as well is safe and recommended:
 it only discards unfinished uploads and cannot touch a completed backup. A failing backup shows on the Home page as long as backups are on.
@@ -282,7 +283,7 @@ it only discards unfinished uploads and cannot touch a completed backup. A faili
 
 Set `POOML_METRICS_ENABLED=true` and `POOML_METRICS_AUTH_SECRET`, and pooml exposes its own operational metrics at
 `:8080/metrics` (Prometheus text format) - and registers itself as a scrape target, so its own metrics land in
-`metrics.db` and are graphable in its own dashboards. No separate monitoring stack needed; external Prometheus can
+`metrics.db` and are graphable in its own dashboards. No separate monitoring stack needed. External Prometheus can
 scrape the same endpoint with the secret in `X-API-Key`.
 
 ## Security notes
@@ -291,7 +292,7 @@ scrape the same endpoint with the secret in `X-API-Key`.
   is what your services need to reach.
 - Login and API-key failures are throttled per IP. If you run behind a reverse proxy, set
   `POOML_TRUST_PROXY_HEADERS=true` (and make sure the proxy overwrites `X-Forwarded-For`).
-- Secrets configured in the UI are encrypted at rest; `logs.db` and `metrics.db` content is not. Backups inherit that,
+- Secrets configured in the UI are encrypted at rest, but `logs.db` and `metrics.db` content is not. Backups inherit that,
   so enable server-side encryption on the bucket if you need encryption at rest.
 - Scrape targets and the Campfire base URL are fetched server-side: anyone with UI admin access can point them at
   internal network addresses. That is consistent with pooml's single-admin model (the same admin already runs arbitrary

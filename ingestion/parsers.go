@@ -72,7 +72,7 @@ func parsePayload(service, host string, payload []byte, receivedAt int64) []comm
 		}
 		if len(out) >= maxRecordsPerPayload {
 			log.Warn().Str("service", service).Str("host", host).
-				Int("cap", maxRecordsPerPayload).Msg("payload exceeded max records; extra lines dropped")
+				Int("cap", maxRecordsPerPayload).Msg("payload exceeded max records, extra lines dropped")
 			break
 		}
 		l := parseLine(line)

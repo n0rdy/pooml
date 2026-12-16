@@ -20,3 +20,10 @@ func IsPermanent(err error) bool {
 	}
 	return false
 }
+
+// IsUniqueViolation reports a UNIQUE index refusing a row, so callers can say
+// what is taken instead of surfacing a constraint error.
+func IsUniqueViolation(err error) bool {
+	var se sqlite3.Error
+	return errors.As(err, &se) && se.ExtendedCode == sqlite3.ErrConstraintUnique
+}

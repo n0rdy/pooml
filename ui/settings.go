@@ -258,7 +258,7 @@ func (ur *Router) createScrapeTarget(w http.ResponseWriter, req *http.Request) {
 	if err := ur.ScrapeTargets.Create(req.Context(), t); err != nil {
 		v, verr := ur.settingsView(req, "", "")
 		if verr != nil {
-			http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+			http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 			return
 		}
 		v.ScrapeErrMsg = err.Error()
@@ -271,7 +271,7 @@ func (ur *Router) createScrapeTarget(w http.ResponseWriter, req *http.Request) {
 func (ur *Router) renderScrapeTargetsSection(w http.ResponseWriter, req *http.Request) {
 	targets, err := ur.ScrapeTargets.List(req.Context())
 	if err != nil {
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	ur.render(w, req, http.StatusOK, templates.ScrapeTargetsSection(targets, "", nosurf.Token(req)))
@@ -285,7 +285,7 @@ func (ur *Router) toggleScrapeTarget(w http.ResponseWriter, req *http.Request) {
 	}
 	targets, err := ur.ScrapeTargets.List(req.Context())
 	if err != nil {
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	for _, t := range targets {
@@ -307,7 +307,7 @@ func (ur *Router) deleteScrapeTarget(w http.ResponseWriter, req *http.Request) {
 	}
 	if err := ur.ScrapeTargets.Delete(req.Context(), id); err != nil {
 		log.Error().Err(err).Int64("id", id).Msg("delete scrape target")
-		http.Error(w, "something went sideways; try again", http.StatusInternalServerError)
+		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
 	ur.renderScrapeTargetsSection(w, req)

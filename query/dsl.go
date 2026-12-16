@@ -125,7 +125,7 @@ func ParseDSL(input string) (*DSLQuery, error) {
 	}
 
 	if d.Verb == "latest" && d.BucketMs != 0 {
-		return nil, fmt.Errorf("'latest' answers a point-in-time question; it doesn't take 'per'")
+		return nil, fmt.Errorf("'latest' answers a point-in-time question, so it doesn't take 'per'")
 	}
 	if d.WindowMs == 0 {
 		d.WindowMs = dslDefaultWindowMs

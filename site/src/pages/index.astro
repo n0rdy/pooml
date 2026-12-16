@@ -103,7 +103,7 @@ const envVars = [
         </p>
         <p>
           pooml's query language shipped in 1974 and you already know it. Logs
-          and metrics live in SQLite tables; you query them with <code>SELECT</code>, <code>WHERE</code>, <code>GROUP BY</code>, and friends. Full-text search rides on FTS5. A query builder exists for
+          and metrics live in SQLite tables. You query them with <code>SELECT</code>, <code>WHERE</code>, <code>GROUP BY</code>, and friends. Full-text search rides on FTS5. A query builder exists for
           the lazy mornings, and it compiles to SQL you can read, edit, and
           keep.
         </p>
@@ -229,8 +229,8 @@ const envVars = [
           </li>
         </ol>
         <p class="aside">
-          Binaries for Linux amd64/arm64 are on the <a href="https://github.com/n0rdy/pooml/releases">releases page</a>;
-          building from source needs Go and the <code>sqlite_fts5</code> tag.
+          Binaries for Linux amd64/arm64 are on the <a href="https://github.com/n0rdy/pooml/releases">releases page</a>.
+          Building from source needs Go and the <code>sqlite_fts5</code> tag.
           The <a href="https://github.com/n0rdy/pooml#readme">README</a> covers
           FluentBit, OTLP, scrape targets, retention, and S3 backups.
         </p>
@@ -240,7 +240,7 @@ const envVars = [
         <h2>Configuration</h2>
         <p class="config-intro">
           Everything is environment variables. The required ones fail fast at
-          startup with a clear message; the rest have defaults you can ignore.
+          startup with a clear message. The rest have defaults you can ignore.
         </p>
         <div class="env-table-wrap">
           <table class="env-table">

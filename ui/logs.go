@@ -385,7 +385,7 @@ var sqlErrPosRe = regexp.MustCompile(`(\d+):(\d+): (.+)$`)
 
 var sqlErrTranslations = [][2]string{
 	{"expected semicolon or EOF, found", "the query should end here, but found"},
-	{"expected expression, found", "an expression is missing; found"},
+	{"expected expression, found", "an expression is missing, found"},
 }
 
 func sqlErrorPosition(err error) (line, col int, msg string, ok bool) {
@@ -472,7 +472,7 @@ func flattenJSONObject(s string) ([]templates.DetailField, bool) {
 	var out []templates.DetailField
 	err := flattenObjectBody(dec, "", 1, &out)
 	if errors.Is(err, errFlattenFull) {
-		out = append(out, templates.DetailField{Key: "…", Value: "more fields than fit here; the raw line has them all"})
+		out = append(out, templates.DetailField{Key: "…", Value: "more fields than fit here, the raw line has them all"})
 		return out, true
 	}
 	if err != nil || len(out) == 0 {

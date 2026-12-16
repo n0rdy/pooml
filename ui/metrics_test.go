@@ -469,6 +469,23 @@ func TestDSLCompileEndpoint(t *testing.T) {
 		t.Fatalf("pivot missing catalog service: %s", body)
 	}
 
+	// an expression that parses but cannot compile yet (by service, no data for
+	// the metric) still returns its parsed form next to the error: the builder
+	// has to show a saved expression, or it sits blank and overwrites it
+	_, body = compile("max(arriving_soon) region=eu per 10m last 6h by service")
+	for _, want := range []string{`"error":"no data for metric`, `"verb":"max"`, `"metric":"arriving_soon"`, `"key":"region"`, `"perMs":600000`, `"byService":true`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("no-data compile missing %s: %s", want, body)
+		}
+	}
+	if strings.Contains(body, `"sql"`) {
+		t.Errorf("no-data compile invented SQL: %s", body)
+	}
+	// a syntax error has nothing parsed to offer
+	if _, body = compile("averg(queue_depth)"); strings.Contains(body, `"parsed"`) || !strings.Contains(body, `"error"`) {
+		t.Errorf("unparseable expression: %s", body)
+	}
+
 	// filters resolve: column vs labels
 	_, body = compile("count(orders_total) service=shop status=ok per 1h")
 	if !strings.Contains(body, "json_extract(labels, '$.status')") || !strings.Contains(body, `service = 'shop'`) {

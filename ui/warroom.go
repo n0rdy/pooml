@@ -128,16 +128,7 @@ func (ur *Router) warMetricRow(req *http.Request, i int, dsl string, fromMs, toM
 		row.Err = err.Error()
 		return row
 	}
-	var fill *chartFill
-	if d.BucketMs > 0 && d.Verb != "latest" {
-		fill = &chartFill{
-			BucketMs: d.BucketMs,
-			StartMs:  fromMs / d.BucketMs * d.BucketMs,
-			EndMs:    toMs / d.BucketMs * d.BucketMs,
-			Zero:     d.Verb == "increase" || d.Verb == "rate" || d.Verb == "count",
-		}
-	}
-	row.Shaped = shapeResult(res, "", fmt.Sprintf("w%d", i), fill)
+	row.Shaped = shapeResult(res, "", fmt.Sprintf("w%d", i), newChartFill(d, fromMs, toMs))
 	return row
 }
 
