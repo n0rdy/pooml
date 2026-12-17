@@ -854,12 +854,14 @@ templ logsScript() {
 			form.requestSubmit();
 		});
 
+		const opening = new WeakSet(); // rows whose detail is on its way
 		document.getElementById("results").addEventListener("click", (e) => {
 			const closer = e.target.closest(".js-close-detail");
 			const link = e.target.closest("a.row-open");
 			if (link) {
 				if (e.metaKey || e.ctrlKey || e.shiftKey) return; // new tab or window
 				e.preventDefault();
+				if (e.detail > 1) return; // a double-click opens once, it does not toggle twice
 			} else if (!closer && (e.target.closest("button, a") || e.detail > 1 || String(getSelection()))) {
 				return; // a drag that selected text is a copy, not a click on the row
 			}
@@ -873,7 +875,10 @@ templ logsScript() {
 				if (closer) opener?.focus();
 				return;
 			}
-			htmx.ajax("GET", "/logs/" + tr.dataset.id, { target: tr, swap: "afterend" }).then(() => {
+			// a second click before the answer would fetch a second detail
+			if (opening.has(tr)) return;
+			opening.add(tr);
+			htmx.ajax("GET", "/logs/" + tr.dataset.id, { target: tr, swap: "afterend" }).finally(() => opening.delete(tr)).then(() => {
 				// the row stays where it was clicked and the detail pushes the
 				// rest down. Only if the detail ends below the pane does it
 				// rise, and never past the header: the row is never lost.

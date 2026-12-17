@@ -917,12 +917,14 @@ templ chartScripts() {
 			});
 
 			// stream rows expand in place, same interaction as the log viewer
+			const opening = new WeakSet(); // rows whose detail is on its way
 			document.body.addEventListener("click", (e) => {
 				const closer = e.target.closest(".js-close-detail");
 				const link = e.target.closest(".stream-row a.row-open");
 				if (link) {
 					if (e.metaKey || e.ctrlKey || e.shiftKey) return; // new tab or window
 					e.preventDefault();
+					if (e.detail > 1) return; // a double-click opens once, it does not toggle twice
 				} else if (!closer && (e.detail > 1 || String(getSelection()))) {
 					return; // a drag that selected text is a copy, not a click on the row
 				}
@@ -936,7 +938,11 @@ templ chartScripts() {
 					if (closer) opener?.focus();
 					return;
 				}
+				// a second click before the answer would fetch a second detail
+				if (opening.has(row)) return;
+				opening.add(row);
 				htmx.ajax("GET", "/logs/" + row.dataset.id + "?frag=block", { target: row, swap: "afterend" })
+					.finally(() => opening.delete(row))
 					.then(() => {
 						const d = row.nextElementSibling;
 						// a log retention already took answers 404: nothing opened
