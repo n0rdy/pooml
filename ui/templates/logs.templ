@@ -5,7 +5,7 @@ package templates
 // bottom so the newest logs are always on screen. See the M5 design talk.
 templ LogsPage(v LogsView, csrfToken string) {
 	@Shell("logs · pooml", "logs", csrfToken) {
-		<div class="h-full flex flex-col gap-3 max-w-6xl mx-auto w-full">
+		<div class={ pageWide, "h-full flex flex-col gap-3" }>
 			<form
 				id="query-form"
 				hx-get="/logs"
@@ -23,10 +23,17 @@ templ LogsPage(v LogsView, csrfToken string) {
 					<button type="button" id="sql-toggle" class="btn btn-sm sm:hidden">SQL</button>
 					@FTSOpToggle(v.Op, "hidden sm:flex")
 				</div>
-				<div id="sql-block" class="hidden sm:flex flex-col gap-2">
+				<p id="live-status" role="status" class="text-sm text-error hidden"></p>
+				// the query that ran, as one line: the editor folds away after Run
+				// and comes back on a click (or E). Phones keep their SQL button.
+				<button type="button" id="sql-summary" class={ "sql-summary", templ.KV("on", v.Folded) } aria-label="Edit the SQL query" title="Edit the SQL query (E)">
+					<code>{ oneLine(v.Q) }</code>
+					<span>Edit query</span>
+				</button>
+				<div id="sql-block" class={ "hidden sm:flex flex-col gap-2", templ.KV("folded", v.Folded) }>
 				<div class="flex items-center justify-between px-1">
-					<span class="text-sm font-semibold opacity-80">SQL query</span>
-					<span class="text-sm opacity-60 hidden sm:flex items-center gap-3">
+					<span class="text-sm font-semibold text-ink-soft">SQL query</span>
+					<span class="text-sm text-ink-muted hidden sm:flex items-center gap-3">
 						<button type="button" id="fmt-sql-logs" class="link link-primary" title="Format the SQL (Cmd/Ctrl+Shift+F)">format</button>
 						<span>Cmd/Ctrl + Enter runs</span>
 					</span>
@@ -35,11 +42,11 @@ templ LogsPage(v LogsView, csrfToken string) {
 					id="sql-editor"
 					data-q={ v.Q }
 					style={ logsEditorReserve(v.Q) }
-					class="border-2 border-base-content/20 rounded-field bg-base-100 overflow-hidden focus-within:border-primary transition-colors"
+					class="border border-base-content/20 rounded-field bg-base-100 overflow-hidden transition-colors"
 				></div>
 				if len(v.Snippets) > 0 {
 					<div class="flex items-center gap-1.5 flex-wrap">
-						<span class="text-sm opacity-60">examples:</span>
+						<span class="text-sm text-ink-muted">examples:</span>
 						for _, s := range v.Snippets {
 							<button
 								type="button"
@@ -78,6 +85,7 @@ templ FTSSearchInput(fts string) {
 		name="fts"
 		value={ fts }
 		placeholder="Search everything (FTS5 syntax welcome)"
+		aria-label="Search logs"
 		class="input input-bordered input-sm sm:input-md flex-1 min-w-0 font-mono"
 	/>
 }
@@ -107,21 +115,24 @@ templ LogsResults(v LogsView) {
 
 templ resultsToolbar(count int, truncated bool, v LogsView) {
 	<div class="flex items-center justify-between shrink-0 pb-1">
-		<span class="text-sm opacity-70">{ rowsLabel(count, truncated) }</span>
-		<label class="flex items-center gap-1 cursor-pointer text-sm" title="Wrap long lines instead of truncating">
-			<input type="checkbox" id="wrap-toggle" class="toggle toggle-xs"/>
-			wrap
-		</label>
+		<span class="text-sm text-ink-muted">{ rowsLabel(count, truncated) }</span>
+		<span class="flex items-center gap-4 text-sm">
+			<label class="flex items-center gap-1 cursor-pointer" title="Wrap long lines instead of truncating">
+				<input type="checkbox" id="wrap-toggle" class="toggle toggle-xs"/>
+				wrap
+			</label>
+			<span class="flex items-center gap-2">
+				<span class="text-ink-muted">export:</span>
+				<a href={ templ.SafeURL(exportURL(v, "csv")) } class="link">CSV</a>
+				<a href={ templ.SafeURL(exportURL(v, "json")) } class="link">JSON</a>
+			</span>
+		</span>
 	</div>
 }
 
-templ exportFooter(v LogsView) {
-	<div class="flex justify-end gap-3 text-sm shrink-0 pt-1">
-		<span class="opacity-60">export:</span>
-		<a href={ templ.SafeURL(exportURL(v, "csv")) } class="link">CSV</a>
-		<a href={ templ.SafeURL(exportURL(v, "json")) } class="link">JSON</a>
-	</div>
-}
+// resultsPane runs to the edges of the page: rows get the whole width and
+// the rest of the height, with no box around them.
+const resultsPane = "flex-1 min-h-0 overflow-y-auto overflow-x-auto bg-base-100 border-t border-base-content/10 -mx-2 sm:-mx-4 -mb-2 sm:-mb-4"
 
 templ logViewer(v LogsView) {
 	@resultsToolbar(len(v.Rows), v.Truncated, v)
@@ -131,12 +142,12 @@ templ logViewer(v LogsView) {
 	<div
 		id="log-scroll"
 		data-anchor="bottom"
-		class="flex-1 min-h-0 overflow-y-auto overflow-x-auto border border-base-content/15 rounded-box bg-base-100 [overflow-anchor:none]"
+		class={ resultsPane, "[overflow-anchor:none]" }
 	>
 		<table class="table font-mono">
 			<thead class="sticky top-0 bg-base-100 z-10">
-				<tr class="text-sm text-center">
-					<th>time</th>
+				<tr class="text-sm text-left">
+					<th class="w-px">time</th>
 					<th class="w-16">level</th>
 					<th class="w-28 hidden sm:table-cell">service</th>
 					<th>message</th>
@@ -148,12 +159,11 @@ templ logViewer(v LogsView) {
 					@logRowTr(r, v.Q)
 				}
 				if len(v.Rows) == 0 {
-					<tr><td colspan="4" class="text-center py-8 opacity-60 italic">Nothing matches. All quiet, or too quiet?</td></tr>
+					<tr><td colspan="4" class="text-center py-8 text-ink-muted italic">Nothing matches. All quiet, or too quiet?</td></tr>
 				}
 			</tbody>
 		</table>
 	</div>
-	@exportFooter(v)
 }
 
 // LogRowsPage answers a pagination fetch: a fresh sentinel plus one page of
@@ -171,16 +181,17 @@ templ pageSentinel(v LogsView) {
 		// against the window viewport and fires for clipped elements inside
 		// overflow containers, which would eagerly chain-load all history
 		<tr
+			class="js-history"
 			hx-get={ pageURL(v) }
 			hx-trigger="intersect root:#log-scroll"
 			hx-swap="outerHTML"
 		>
-			<td colspan="4" class="text-center py-2 opacity-40 text-sm">
+			<td colspan="4" class="text-center py-2 text-ink-muted text-sm">
 				<span class="loading loading-dots loading-xs"></span> reaching further back
 			</td>
 		</tr>
 	} else if v.AtStart {
-		<tr><td colspan="4" class="text-center py-2 opacity-30 text-sm">beginning of history</td></tr>
+		<tr><td colspan="4" class="text-center py-2 text-ink-muted text-sm">beginning of history</td></tr>
 	}
 }
 
@@ -188,8 +199,10 @@ templ logRowTr(r LogRow, q string) {
 	// color budget: hue is reserved for levels (semantic); service is a
 	// monochrome outline tag - clickability comes from shape + hover, not color
 	<tr class="log-row hover:bg-base-content/5 cursor-pointer" data-id={ rowID(r.ID) }>
-		<td class="whitespace-nowrap opacity-80"><span data-ts={ msString(r.Ts) }>{ utcTime(r.Ts) }</span></td>
-		<td class="text-center">
+		<td class="whitespace-nowrap text-ink-soft">
+			@rowTime(r.ID, r.Ts, "")
+		</td>
+		<td>
 			if r.Level != nil {
 				<button
 					class={ levelClass(r.Level) }
@@ -201,7 +214,7 @@ templ logRowTr(r LogRow, q string) {
 				<span class={ levelClass(r.Level) }>-</span>
 			}
 		</td>
-		<td class="text-center hidden sm:table-cell">
+		<td class="hidden sm:table-cell">
 			<button
 				class={ serviceBadgeClass(r.Service) }
 				data-tip={ serviceTip(r.Service) }
@@ -210,8 +223,18 @@ templ logRowTr(r LogRow, q string) {
 				hx-swap="innerHTML"
 			><span class="truncate">{ r.Service }</span></button>
 		</td>
-		<td class="msg-cell max-w-xl truncate" title={ r.Message }>{ r.Message }</td>
+		<td class="msg-cell max-w-xl" title={ r.Message }><div class="msg-text truncate">{ r.Message }</div></td>
 	</tr>
+}
+
+// rowTime is a row's timestamp and its keyboard path: rows open on click,
+// which a keyboard never reaches, so the time links to the detail page.
+templ rowTime(id int64, ts int64, class string) {
+	if id != 0 {
+		<a href={ templ.SafeURL("/logs/" + rowID(id)) } class={ "row-open", class } aria-expanded="false"><span data-ts={ msString(ts) }>{ utcTime(ts) }</span></a>
+	} else {
+		<span class={ class } data-ts={ msString(ts) }>{ utcTime(ts) }</span>
+	}
 }
 
 // StreamRow is one live-tail row, appended client-side via EventSource.
@@ -221,12 +244,12 @@ templ StreamRow(r LogRow, q string) {
 
 // LogDetailRow expands beneath a clicked row; closed client-side.
 templ LogDetailRow(d LogDetail) {
-	<tr class="detail-row bg-base-300/40">
-		<td colspan="4" class="p-3">
+	<tr class="detail-row">
+		<td colspan="4">
 			<div class="flex flex-col gap-2 text-sm font-mono">
 				<div class="flex gap-x-4 gap-y-1 flex-wrap">
-					@logDetailMeta(d)
-					<span class="js-close-detail cursor-pointer ml-auto opacity-60 hover:opacity-100">✕ close</span>
+					@logDetailMeta(d, metaUnderRow)
+					<button type="button" class="js-close-detail cursor-pointer ml-auto text-ink-muted hover:text-base-content">✕ close</button>
 				</div>
 				@logDetailPayload(d)
 			</div>
@@ -237,30 +260,41 @@ templ LogDetailRow(d LogDetail) {
 // LogDetailBlock is the same expansion for stream panels, which are flex
 // columns rather than tables; closed client-side.
 templ LogDetailBlock(d LogDetail) {
-	<div class="stream-detail bg-base-300/40 rounded-field p-3 my-1">
+	<div class="stream-detail">
 		<div class="flex flex-col gap-2 text-sm font-mono">
 			<div class="flex gap-x-4 gap-y-1 flex-wrap">
-				@logDetailMeta(d)
-				<span class="js-close-detail cursor-pointer ml-auto opacity-60 hover:opacity-100">✕ close</span>
+				@logDetailMeta(d, metaUnderStream)
+				<button type="button" class="js-close-detail cursor-pointer ml-auto text-ink-muted hover:text-base-content">✕ close</button>
 			</div>
 			@logDetailPayload(d)
 		</div>
 	</div>
 }
 
-// labeled label/value pairs: the old one-liner ("id 105 event ... retrek-api
-// on apps-server") gave no visual anchor and never said which part was the
-// host. One notch of muting on labels, weight on values, nothing stacked.
-templ logDetailMeta(d LogDetail) {
-	@metaPair("id", rowID(d.ID))
-	<span class="whitespace-nowrap"><span class="opacity-60">event</span> <span class="font-semibold" data-ts={ msString(d.Ts) }>{ utcTime(d.Ts) }</span></span>
-	<span class="whitespace-nowrap"><span class="opacity-60">ingested</span> <span class="font-semibold" data-ts={ msString(d.IngestedAt) }>{ utcTime(d.IngestedAt) }</span></span>
-	@metaPair("service", d.Service)
+// The meta line says only what the row above it does not: three of its five
+// items used to repeat the row that was just clicked. The logs table row has
+// the time and the service, a stream row only the time, and the standalone
+// page has no row at all.
+const (
+	metaUnderRow = iota
+	metaUnderStream
+	metaStandalone
+)
+
+templ logDetailMeta(d LogDetail, mode int) {
+	if mode == metaStandalone {
+		<span class="whitespace-nowrap"><span class="text-ink-muted">event</span> <span data-ts={ msString(d.Ts) }>{ utcTime(d.Ts) }</span></span>
+	}
+	if mode != metaUnderRow {
+		@metaPair("service", d.Service)
+	}
 	@metaPair("host", d.Host)
+	<span class="whitespace-nowrap"><span class="text-ink-muted">ingested</span> <span data-ts={ msString(d.IngestedAt) }>{ utcTime(d.IngestedAt) }</span></span>
+	@metaPair("id", rowID(d.ID))
 }
 
 templ metaPair(label string, value string) {
-	<span class="whitespace-nowrap"><span class="opacity-60">{ label }</span> <span class="font-semibold">{ value }</span></span>
+	<span class="whitespace-nowrap"><span class="text-ink-muted">{ label }</span> <span>{ value }</span></span>
 }
 
 // A JSON log renders as labeled fields (raw would only repeat them, so it
@@ -270,7 +304,7 @@ templ logDetailPayload(d LogDetail) {
 	if len(d.Fields) > 0 {
 		<dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1 bg-base-100 rounded-field p-2">
 			for _, f := range d.Fields {
-				<dt class="opacity-60 whitespace-nowrap">{ f.Key }</dt>
+				<dt class="text-ink-muted whitespace-nowrap">{ f.Key }</dt>
 				<dd class="min-w-0">
 					@multilineValue(f.Value)
 				</dd>
@@ -278,7 +312,7 @@ templ logDetailPayload(d LogDetail) {
 		</dl>
 		if d.RawIsParsed {
 			<details class="group bg-base-100 rounded-field p-2">
-				<summary class="cursor-pointer opacity-60 hover:opacity-100 select-none">
+				<summary class="cursor-pointer text-ink-muted hover:text-base-content select-none">
 					<span class="group-open:hidden">show raw</span><span class="hidden group-open:inline">hide raw</span>
 				</summary>
 				<pre class="whitespace-pre-wrap break-all mt-1">{ d.Raw }</pre>
@@ -293,7 +327,7 @@ templ logDetailPayload(d LogDetail) {
 			@multilineValue(d.Raw)
 		</div>
 		if d.Parsed != "" {
-			<pre class="whitespace-pre-wrap break-all bg-base-100 rounded-field p-2 opacity-80">{ d.Parsed }</pre>
+			<pre class="whitespace-pre-wrap break-all bg-base-100 rounded-field p-2 text-ink-soft">{ d.Parsed }</pre>
 		}
 	}
 }
@@ -306,7 +340,7 @@ templ multilineValue(value string) {
 		<details class="group">
 			<summary class="cursor-pointer list-none select-none flex flex-wrap gap-x-3 items-baseline">
 				<span class="whitespace-pre-wrap break-all">{ first }</span>
-				<span class="opacity-60 group-hover:opacity-100 whitespace-nowrap">
+				<span class="text-ink-muted group-hover:text-base-content whitespace-nowrap">
 					<span class="group-open:hidden">▸ { moreLinesLabel(more) }</span><span class="hidden group-open:inline">▾ collapse</span>
 				</span>
 			</summary>
@@ -320,15 +354,15 @@ templ multilineValue(value string) {
 // inline HTMX expansion.
 templ LogDetailPage(d LogDetail, csrfToken string) {
 	@Shell("log "+rowID(d.ID)+" · pooml", "logs", csrfToken) {
-		<div class="max-w-4xl mx-auto flex flex-col gap-3">
+		<div class={ pageRead, "flex flex-col gap-3" }>
 			<div>
-				<a href="/logs" class="btn btn-ghost btn-sm">← logs</a>
+				<a href="/logs" class="btn btn-sm">← logs</a>
 			</div>
 			<div class="card bg-base-100">
-				<div class="card-body py-4">
+				<div class="card-body">
 					<div class="flex flex-col gap-2 text-sm font-mono">
 						<div class="flex gap-x-4 gap-y-1 flex-wrap">
-							@logDetailMeta(d)
+							@logDetailMeta(d, metaStandalone)
 						</div>
 						@logDetailPayload(d)
 					</div>
@@ -341,10 +375,10 @@ templ LogDetailPage(d LogDetail, csrfToken string) {
 
 templ genericTable(v LogsView) {
 	@resultsToolbar(len(v.Cells), v.Truncated, v)
-	<div id="log-scroll" class="flex-1 min-h-0 overflow-y-auto overflow-x-auto border border-base-content/15 rounded-box bg-base-100">
+	<div id="log-scroll" class={ resultsPane }>
 		<table class="table font-mono">
 			<thead class="sticky top-0 bg-base-100 z-10">
-				<tr class="text-sm text-center">
+				<tr class="text-sm text-left">
 					for _, c := range v.Columns {
 						<th>{ c }</th>
 					}
@@ -354,17 +388,16 @@ templ genericTable(v LogsView) {
 				for _, row := range v.Cells {
 					<tr>
 						for _, cell := range row {
-							<td class="msg-cell max-w-md truncate" title={ cell }>{ cell }</td>
+							<td class="msg-cell max-w-md" title={ cell }><div class="msg-text truncate">{ cell }</div></td>
 						}
 					</tr>
 				}
 				if len(v.Cells) == 0 {
-					<tr><td colspan="99" class="text-center py-8 opacity-60 italic">Zero rows. The query ran fine, there's just nothing there.</td></tr>
+					<tr><td colspan="99" class="text-center py-8 text-ink-muted italic">Zero rows. The query ran fine, there's just nothing there.</td></tr>
 				}
 			</tbody>
 		</table>
 	</div>
-	@exportFooter(v)
 }
 
 // logsScript wires CodeMirror and the page behaviors. Static content only:
@@ -377,22 +410,49 @@ templ logsScript() {
 		/* container reserves the mounted height so the page doesn't jump when
 		   CodeMirror loads: 4rem total = cm-editor min + the 2x2px border */
 		#sql-editor { min-height: 4rem; }
-		#sql-editor .cm-editor { max-height: 10rem; min-height: calc(4rem - 4px); }
+		#sql-editor .cm-editor { max-height: 10rem; min-height: calc(4rem - 2px); }
 		/* clickable badges light up on hover so filtering reads as intended */
 		.log-row button.badge:hover {
 			filter: brightness(1.2);
 			box-shadow: 0 0 0 1px currentColor;
 		}
+		/* An open row and its detail are ONE block: the row is marked, a line
+		   runs down the left edge of both, and the detail sits on the darker
+		   surface with its fields as cards. On the row's own colour, with no
+		   edge, it read as markup that had come apart. */
+		.log-row:has(.row-open[aria-expanded="true"]) > td {
+			background-color: color-mix(in oklab, var(--color-base-content) 7%, transparent);
+			border-bottom-color: transparent;
+		}
+		.log-row:has(.row-open[aria-expanded="true"]) > td:first-child,
+		.detail-row > td {
+			box-shadow: inset 3px 0 0 var(--ink-muted);
+		}
+		.detail-row > td {
+			background-color: var(--color-base-200);
+			padding: 0.75rem 1rem 1rem 1.25rem;
+			border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 18%, transparent);
+		}
+		.detail-row .bg-base-100, .stream-detail .bg-base-100 {
+			box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-base-content) 9%, transparent);
+		}
 		/* wrap mode: #results survives fragment swaps, so the class sticks */
-		#results.wrap-lines .msg-cell {
-			white-space: normal;
-			overflow-wrap: anywhere;
-			max-width: none;
-			overflow: visible;
-			text-overflow: clip;
+		#results.wrap-lines .msg-cell { max-width: none; }
+		#results.wrap-lines .msg-text { white-space: normal; overflow-wrap: anywhere; }
+		/* wrapped, but never a wall: an 8 KB message would be 75 lines of one
+		   row. Six lines, and the row's detail has the rest. Log rows only:
+		   a generic result cell has no detail to hold what a clamp would hide. */
+		#results.wrap-lines .log-row .msg-text {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 6;
 		}
 		/* a wrapped message's first line shares a baseline with its time */
 		.log-row > td { vertical-align: baseline; }
+		/* a log viewer is read by the screenful: daisy's 12px cell padding made
+		   rows 46px (9 on a laptop). 5px gives 30px rows. Phones restack below. */
+		.log-row > td { padding-block: 0.3125rem; }
+		#log-scroll thead th { padding-block: 0.5rem; font-weight: 500; }
 		/* phones: columns left the message ~130px, so rows stack instead -
 		   time, level, service on one line, the message at full width below */
 		@media (width < 40rem) {
@@ -413,14 +473,20 @@ templ logsScript() {
 		}
 		/* same focus treatment as daisy inputs, so the editor reads as a field */
 		/* cause-and-effect: pulses when a quick filter rewrites the query */
-		#sql-editor.query-updated {
-			border-color: var(--color-primary);
-			box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-primary) 40%, transparent);
+		#sql-editor.query-updated, .sql-summary.query-updated {
+			border-color: var(--color-accent);
+			box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 40%, transparent);
+		}
+		/* a query in flight dims the rows it will replace, after a beat so a
+		   fast one never flickers. No transition back: results snap in. */
+		#query-form.htmx-request ~ #results, #results:has(.htmx-request) {
+			opacity: 0.55;
+			transition: opacity 150ms ease 300ms;
 		}
 		#sql-editor:focus-within {
-			outline: 2px solid var(--color-primary);
+			outline: 2px solid var(--ring);
 			outline-offset: 2px;
-			border-color: var(--color-primary);
+			border-color: var(--ring);
 		}
 	</style>
 	// Paint-affecting view setup runs as a CLASSIC script, synchronously
@@ -581,8 +647,14 @@ templ logsScript() {
 		});
 
 		const form = document.getElementById("query-form");
+		const oneLine = (q) => q.replace(/\s+/g, " ").trim();
+		// the SQL each run sent: the folded line labels the rows with it, not
+		// with whatever the editor holds by the time they arrive
+		const sent = new WeakMap();
 		form.addEventListener("htmx:config:request", (e) => {
-			e.detail.ctx.request.body.set("q", view.state.doc.toString());
+			const q = view.state.doc.toString();
+			e.detail.ctx.request.body.set("q", q);
+			sent.set(e.detail.ctx, q);
 		});
 		host.addEventListener("keydown", (e) => {
 			if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -590,10 +662,34 @@ templ logsScript() {
 				form.requestSubmit();
 			}
 		}, true);
+		// after a run the editor folds to one line showing the query, so the
+		// rows get the height. A click on that line, or E, brings it back.
+		const summary = document.getElementById("sql-summary");
+		const sqlBlock = document.getElementById("sql-block");
+		let keepOpen = false; // Reset runs the default query but leaves the editor up
+		function fold(on, focus) {
+			summary.classList.toggle("on", on);
+			sqlBlock.classList.toggle("folded", on);
+			if (!on) {
+				view.requestMeasure();
+				if (focus) view.focus();
+			}
+		}
+		summary.addEventListener("click", () => fold(false, true));
+		document.addEventListener("keydown", (e) => {
+			if (e.key !== "e" && e.key !== "E") return;
+			if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea, select, [contenteditable]")) return;
+			if (!summary.classList.contains("on")) return;
+			e.preventDefault();
+			fold(false, true);
+		});
 		document.addEventListener("setQuery", (e) => {
 			view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: e.detail.q } });
-			host.classList.add("query-updated");
-			setTimeout(() => host.classList.remove("query-updated"), 800);
+			summary.querySelector("code").textContent = oneLine(e.detail.q);
+			// the pulse lands on whichever form of the query is on screen
+			const lit = summary.classList.contains("on") ? summary : host;
+			lit.classList.add("query-updated");
+			setTimeout(() => lit.classList.remove("query-updated"), 800);
 		});
 
 		// prepends shift content down; compensate manually so the viewport
@@ -601,15 +697,27 @@ templ logsScript() {
 		let heightBefore = 0;
 		document.addEventListener("htmx:before:request", (e) => {
 			const p = pane();
-			heightBefore = p && e.detail.ctx.sourceElement.closest("#log-scroll") ? p.scrollHeight : 0;
+			// only older history is a prepend. A row's detail opens BELOW the
+			// row: compensating for it pushed the clicked row up and out of view.
+			heightBefore = p && e.detail.ctx.sourceElement.closest(".js-history") ? p.scrollHeight : 0;
 		});
 		document.addEventListener("htmx:after:swap", (e) => {
 			fmtTimes();
 			applyWrap();
+			const target = e.detail.ctx.target;
+			const ran = target && target.id === "results";
+			if (ran) {
+				// a query that failed keeps (or reopens) the editor: that is
+				// where it gets fixed. It has no results pane, so this comes first.
+				const failed = !!document.querySelector("#results > .alert-error");
+				const q = sent.get(e.detail.ctx);
+				if (q !== undefined) summary.querySelector("code").textContent = oneLine(q);
+				fold(!failed && !keepOpen, false);
+				keepOpen = false;
+			}
 			const p = pane();
 			if (!p) return;
-			const target = e.detail.ctx.target;
-			if (target && target.id === "results") {
+			if (ran) {
 				anchorBottom();
 				if (liveWanted) startLive();
 			} else if (heightBefore > 0) {
@@ -645,6 +753,7 @@ templ logsScript() {
 		});
 
 		document.getElementById("reset-query").addEventListener("click", () => {
+			keepOpen = true;
 			view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: DEFAULT_Q } });
 			form.elements.fts.value = "";
 			const andRadio = form.querySelector('input[name="op"][value="and"]');
@@ -654,12 +763,14 @@ templ logsScript() {
 
 		// --- live tail (SSE via EventSource; see CONTEXT.md > Streaming) ---
 		const liveToggle = document.getElementById("live-toggle");
+		const liveStatus = document.getElementById("live-status");
 		const resumeBtn = document.getElementById("resume-live");
 		let es = null;
 		let liveWanted = false;
 
 		function startLive() {
 			stopLive();
+			liveStatus.classList.add("hidden");
 			const params = new URLSearchParams({ q: view.state.doc.toString() });
 			const fts = form.elements.fts.value.trim();
 			if (fts) {
@@ -684,7 +795,9 @@ templ logsScript() {
 				stopLive();
 				liveToggle.checked = false;
 				liveWanted = false;
-				console.warn("live tail: " + e.data);
+				// the toggle flipping back on its own needs its reason on screen
+				liveStatus.textContent = "Live tail stopped: " + e.data;
+				liveStatus.classList.remove("hidden");
 			});
 		}
 		function stopLive() {
@@ -695,7 +808,7 @@ templ logsScript() {
 		}
 
 		if (new URLSearchParams(location.search).get("live") === "1") {
-			liveToggle.checked = true;
+			window.poomlCut(() => { liveToggle.checked = true; });
 			liveWanted = true;
 			startLive();
 		}
@@ -741,15 +854,45 @@ templ logsScript() {
 			form.requestSubmit();
 		});
 
+		const opening = new WeakSet(); // rows whose detail is on its way
 		document.getElementById("results").addEventListener("click", (e) => {
 			const closer = e.target.closest(".js-close-detail");
-			if (closer) { closer.closest("tr").remove(); return; }
-			if (e.target.closest("button, a")) return;
-			const tr = e.target.closest("tr.log-row");
+			const link = e.target.closest("a.row-open");
+			if (link) {
+				if (e.metaKey || e.ctrlKey || e.shiftKey) return; // new tab or window
+				e.preventDefault();
+				if (e.detail > 1) return; // a double-click opens once, it does not toggle twice
+			} else if (!closer && (e.target.closest("button, a") || e.detail > 1 || String(getSelection()))) {
+				return; // a drag that selected text is a copy, not a click on the row
+			}
+			const tr = closer ? closer.closest("tr").previousElementSibling : e.target.closest("tr.log-row");
 			if (!tr || !tr.dataset.id || tr.dataset.id === "0") return;
+			const opener = tr.querySelector(".row-open");
 			const next = tr.nextElementSibling;
-			if (next && next.classList.contains("detail-row")) { next.remove(); return; }
-			htmx.ajax("GET", "/logs/" + tr.dataset.id, { target: tr, swap: "afterend" });
+			if (next && next.classList.contains("detail-row")) {
+				next.remove();
+				opener?.setAttribute("aria-expanded", "false");
+				if (closer) opener?.focus();
+				return;
+			}
+			// a second click before the answer would fetch a second detail
+			if (opening.has(tr)) return;
+			opening.add(tr);
+			htmx.ajax("GET", "/logs/" + tr.dataset.id, { target: tr, swap: "afterend" }).finally(() => opening.delete(tr)).then(() => {
+				// the row stays where it was clicked and the detail pushes the
+				// rest down. Only if the detail ends below the pane does it
+				// rise, and never past the header: the row is never lost.
+				const d = tr.nextElementSibling, p = pane();
+				// a log retention already took answers 404: nothing opened
+				if (!d || !d.classList.contains("detail-row")) return;
+				opener?.setAttribute("aria-expanded", "true");
+				if (!p) return;
+				const box = p.getBoundingClientRect(), head = p.querySelector("thead");
+				const top = box.top + (head ? head.getBoundingClientRect().height : 0);
+				const below = d.getBoundingClientRect().bottom - box.bottom;
+				const room = tr.getBoundingClientRect().top - top;
+				if (below > 0) p.scrollTop += Math.min(below, Math.max(room, 0));
+			});
 		});
 	</script>
 }

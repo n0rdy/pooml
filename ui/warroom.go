@@ -192,8 +192,10 @@ func (ur *Router) warMiniChart(req *http.Request, fromMs, toMs int64) (*template
 		Type:     "bar",
 		LabelsMs: labels,
 		Datasets: []templates.ChartDataset{
-			{Label: "logs", Data: allData},
-			{Label: "errors", Data: errData, Color: "#ef4444"},
+			// not slot 1: tan beside error red is one colour to a red-green
+			// colour-blind reader (docs/ui-design.md > Charts)
+			{Label: "logs", Data: allData, Color: "chart-2"},
+			{Label: "errors", Data: errData, Color: "error"},
 		},
 	}
 	return payload, total, errTotal

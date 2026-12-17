@@ -10,6 +10,8 @@ import (
 type AlertsView struct {
 	Alerts []services.Alert
 	ErrMsg string
+	// a refused create, as typed
+	Draft *services.Alert
 
 	PushoverConfigured bool
 	CampfireConfigured bool
@@ -19,7 +21,7 @@ type AlertsView struct {
 
 templ AlertsPage(v AlertsView, csrfToken string) {
 	@Shell("alerts · pooml", "alerts", csrfToken) {
-		<div class="max-w-5xl mx-auto flex flex-col gap-6">
+		<div class={ pageRead, "flex flex-col gap-6" }>
 			@alertCreateCard(v, csrfToken)
 			@AlertsRegion(withoutErr(v))
 		</div>
@@ -43,7 +45,7 @@ templ AlertsRegion(v AlertsView) {
 		}
 		<div id="dry-run"></div>
 		if len(v.Alerts) == 0 {
-			<p class="text-sm opacity-60 italic">No alerts yet. Define one above - a query that returns rows is a firing alert.</p>
+			<p class="text-sm text-ink-muted italic">No alerts yet. Define one above - a query that returns rows is a firing alert.</p>
 		} else {
 			<div class="overflow-x-auto border border-base-content/15 rounded-box bg-base-100">
 				<table class="table">
@@ -71,7 +73,7 @@ templ alertRow(a services.Alert) {
 	<tr>
 		<td>
 			<div class="font-semibold">{ a.Name }</div>
-			<div class="font-mono text-sm opacity-60 max-w-md truncate" title={ a.Query }>{ a.Query }</div>
+			<div class="font-mono text-sm text-ink-muted max-w-md truncate" title={ a.Query }>{ a.Query }</div>
 		</td>
 		<td class="text-center whitespace-nowrap text-sm">{ humanMs(a.CheckIntervalMs) }</td>
 		<td class="text-center"><span class="badge badge-sm badge-outline font-mono">{ targetSummary(a.Target) }</span></td>
@@ -80,19 +82,20 @@ templ alertRow(a services.Alert) {
 		</td>
 		<td class="text-right whitespace-nowrap">
 			<button
-				class="btn btn-ghost btn-sm"
+				class="btn btn-sm"
 				hx-post={ fmt.Sprintf("/alerts/%d/test", a.ID) }
 				hx-target="#dry-run"
 				hx-swap="innerHTML"
+				hx-disable="this"
 			>Test</button>
 			<button
-				class="btn btn-ghost btn-sm"
+				class="btn btn-sm"
 				hx-get={ fmt.Sprintf("/alerts/%d/edit", a.ID) }
 				hx-target="closest tr"
 				hx-swap="outerHTML"
 			>Edit</button>
 			<button
-				class="btn btn-ghost btn-sm text-error"
+				class="btn btn-sm text-error"
 				hx-delete={ fmt.Sprintf("/alerts/%d", a.ID) }
 				hx-target="#alerts-region"
 				hx-swap="outerHTML"
@@ -114,19 +117,26 @@ templ alertStatus(a services.Alert) {
 		<div class="text-sm text-error max-w-40 truncate" title={ a.LastError.String }>{ a.LastError.String }</div>
 	}
 	if a.LastCheckedAt.Valid {
-		<div class="text-sm opacity-60" data-reltime={ msString(a.LastCheckedAt.Int64) }>{ utcTime(a.LastCheckedAt.Int64) }</div>
+		<div class="text-sm text-ink-muted" data-reltime={ msString(a.LastCheckedAt.Int64) }>{ utcTime(a.LastCheckedAt.Int64) }</div>
 	}
+}
+
+func newAlertDraft(v AlertsView) services.Alert {
+	if v.Draft != nil {
+		return *v.Draft
+	}
+	return services.Alert{CheckIntervalMs: 60000, CooldownMs: 900000, Enabled: true, Target: defaultTarget(v.PushoverConfigured, v.CampfireConfigured)}
 }
 
 templ alertCreateCard(v AlertsView, csrfToken string) {
 	<div class="card bg-base-100">
-		<div class="card-body py-4">
+		<div class="card-body">
 			<h3 class="card-title">New alert</h3>
-			<p class="text-sm opacity-60 -mt-1">If the query returns rows, the alert fires. Level-triggered, with a cooldown between notifications.</p>
+			<p class="text-sm text-ink-muted">If the query returns rows, the alert fires. Level-triggered, with a cooldown between notifications.</p>
 			if v.ErrMsg != "" {
 				<div role="alert" class="alert alert-error text-sm">{ v.ErrMsg }</div>
 			}
-			@alertForm("POST", "/alerts", services.Alert{CheckIntervalMs: 60000, CooldownMs: 900000, Enabled: true, Target: defaultTarget(v.PushoverConfigured, v.CampfireConfigured)}, v.PushoverConfigured, v.CampfireConfigured, v.WarRoomAvailable, csrfToken)
+			@alertForm("POST", "/alerts", newAlertDraft(v), v.PushoverConfigured, v.CampfireConfigured, v.WarRoomAvailable, csrfToken)
 		</div>
 	</div>
 }
@@ -134,16 +144,16 @@ templ alertCreateCard(v AlertsView, csrfToken string) {
 // alertForm serves create (POST /alerts, plain submit) and edit (hx-put).
 templ alertForm(method string, action string, a services.Alert, poConfigured bool, cfConfigured bool, warAvailable bool, csrfToken string) {
 	if method == "POST" {
-		<form method="post" action={ templ.SafeURL(action) } class="flex flex-col gap-3">
+		<form method="post" action={ templ.SafeURL(action) } class="flex flex-col gap-4 max-w-3xl">
 			@alertFormFields(a, poConfigured, cfConfigured, warAvailable, csrfToken)
 			<div><button type="submit" class="btn btn-primary btn-sm">Create alert</button></div>
 		</form>
 	} else {
-		<form hx-put={ action } hx-target="#alerts-region" hx-swap="outerHTML" class="flex flex-col gap-3">
+		<form hx-put={ action } hx-target="#alerts-region" hx-swap="outerHTML" hx-disable="find button[type=submit]" class="flex flex-col gap-4 max-w-3xl">
 			@alertFormFields(a, poConfigured, cfConfigured, warAvailable, csrfToken)
 			<div class="flex gap-2">
 				<button type="submit" class="btn btn-primary btn-sm">Save</button>
-				<button type="button" class="btn btn-ghost btn-sm" hx-get="/alerts" hx-target="#alerts-region" hx-swap="outerHTML">Cancel</button>
+				<button type="button" class="btn btn-sm" hx-get="/alerts" hx-target="#alerts-region" hx-swap="outerHTML">Cancel</button>
 			</div>
 		</form>
 	}
@@ -151,36 +161,33 @@ templ alertForm(method string, action string, a services.Alert, poConfigured boo
 
 templ alertFormFields(a services.Alert, poConfigured bool, cfConfigured bool, warAvailable bool, csrfToken string) {
 	<input type="hidden" name="csrf_token" value={ csrfToken }/>
-	<div class="grid gap-3 md:grid-cols-3">
+	<div class="grid gap-4 md:grid-cols-3">
 		<label class="flex flex-col gap-1">
-			<span class="text-sm opacity-80">Name</span>
+			<span class="text-caption font-medium text-ink-soft">Name</span>
 			<input type="text" name="name" value={ a.Name } class="input input-bordered input-sm" maxlength="100" required/>
 		</label>
 		<label class="flex flex-col gap-1">
-			<span class="text-sm opacity-80">Check every (seconds, min 30)</span>
+			<span class="text-caption font-medium text-ink-soft">Check every (seconds)</span>
 			<input type="number" name="interval_s" value={ strconv.FormatInt(a.CheckIntervalMs/1000, 10) } min="30" class="input input-bordered input-sm" required/>
 		</label>
 		<label class="flex flex-col gap-1">
-			<span class="text-sm opacity-80">Cooldown between notifications (minutes)</span>
+			<span class="text-caption font-medium text-ink-soft" title="How long to stay quiet after a notification">Cooldown (minutes)</span>
 			<input type="number" name="cooldown_m" value={ strconv.FormatInt(a.CooldownMs/60000, 10) } min="0" class="input input-bordered input-sm" required/>
 		</label>
 	</div>
-	<div class="flex flex-col gap-1">
+	<div class="flex flex-col gap-1.5">
 		<span class="flex items-center justify-between">
-			<span class="text-sm opacity-80">Query (fires when it returns rows)</span>
+			<span class="text-caption font-medium text-ink-soft">Query (fires when it returns rows)</span>
 			<button type="button" class="open-by-signal link link-primary text-sm" title="Run this query on the logs page or the metrics explorer, whichever table it reads (new tab)">open in logs / explorer ↗</button>
 		</span>
 		<textarea name="query" class="hidden">{ a.Query }</textarea>
-		<div class="sql-editor-host border-2 border-base-content/20 rounded-field bg-base-100 overflow-hidden transition-colors" style={ sqlEditorReserve(a.Query) }></div>
+		<div class="sql-editor-host border border-base-content/20 rounded-field bg-base-100 overflow-hidden transition-colors" style={ sqlEditorReserve(a.Query) }></div>
 	</div>
-	if !poConfigured && !cfConfigured && targetType(a.Target) == "" {
-		<div role="alert" class="alert text-sm">
-			No notification channel configured yet. <a href="/settings" class="link link-primary">Set up Pushover or Campfire in Settings</a> first.
-		</div>
-	}
-	<div class="grid gap-3 md:grid-cols-3 items-start">
+	// three groups, set apart by space: what to check, where to send it, and
+	// whether it is on. Run together they read as one block of ten controls.
+	<div class="grid gap-4 md:grid-cols-3 items-start mt-2">
 		<label class="flex flex-col gap-1">
-			<span class="text-sm opacity-80">Notify via</span>
+			<span class="text-caption font-medium text-ink-soft">Notify via</span>
 			if !poConfigured && !cfConfigured && targetType(a.Target) == "" {
 				// an empty select looks broken; a disabled one explains itself
 				<select name="target_type" class="select select-bordered select-sm" disabled>
@@ -199,38 +206,41 @@ templ alertFormFields(a services.Alert, poConfigured bool, cfConfigured bool, wa
 		</label>
 		<div class={ "target-campfire", templ.KV("hidden", targetType(a.Target) != "campfire") }>
 			<label class="flex flex-col gap-1">
-				<span class="text-sm opacity-80">Room id</span>
+				<span class="text-caption font-medium text-ink-soft">Room id</span>
 				<input type="number" name="cf_room_id" value={ roomIDValue(a.Target) } class="input input-bordered input-sm w-32"/>
 			</label>
 		</div>
 		<div class={ "target-pushover md:col-span-2 grid grid-cols-3 gap-2", templ.KV("hidden", targetType(a.Target) != "pushover") }>
 			<label class="flex flex-col gap-1">
-				<span class="text-sm opacity-80">Device (optional)</span>
+				<span class="text-caption font-medium text-ink-soft">Device (optional)</span>
 				<input type="text" name="po_device" value={ targetOf(a.Target).Device } class="input input-bordered input-sm"/>
 			</label>
 			<label class="flex flex-col gap-1">
-				<span class="text-sm opacity-80">Priority (-2..2)</span>
+				<span class="text-caption font-medium text-ink-soft">Priority (-2..2)</span>
 				<input type="number" name="po_priority" value={ strconv.Itoa(targetOf(a.Target).Priority) } min="-2" max="2" class="input input-bordered input-sm"/>
 			</label>
 			<label class="flex flex-col gap-1">
-				<span class="text-sm opacity-80">Sound (optional)</span>
+				<span class="text-caption font-medium text-ink-soft">Sound (optional)</span>
 				<input type="text" name="po_sound" value={ targetOf(a.Target).Sound } class="input input-bordered input-sm"/>
 			</label>
 		</div>
 	</div>
-	<div class="flex items-center gap-6 flex-wrap">
-		<label class="flex items-center gap-2 cursor-pointer text-sm">
-			<input type="checkbox" name="enabled" checked?={ a.Enabled } class="toggle toggle-sm toggle-success"/>
-			Enabled
-		</label>
-		<label class="flex items-center gap-2 cursor-pointer text-sm">
-			<input type="checkbox" name="war_room" checked?={ targetOf(a.Target).WarRoom } class="toggle toggle-sm"/>
-			Include a War Room link in notifications
-			if !warAvailable {
-				<span class="opacity-60">(needs POOML_PUBLIC_URL set to work)</span>
-			}
-		</label>
-	</div>
+	if !poConfigured && !cfConfigured && targetType(a.Target) == "" {
+		<p role="alert" class="text-sm text-ink-muted -mt-2">
+			No notification channel configured yet. <a href="/settings" class="link link-primary">Set up Pushover or Campfire in Settings</a> first.
+		</p>
+	}
+	<label class="flex items-center gap-2 cursor-pointer text-sm">
+		<input type="checkbox" name="war_room" checked?={ targetOf(a.Target).WarRoom } class="toggle toggle-sm"/>
+		Include a War Room link in notifications
+		if !warAvailable {
+			<span class="text-ink-muted">(needs POOML_PUBLIC_URL set to work)</span>
+		}
+	</label>
+	<label class="flex items-center gap-2 cursor-pointer text-sm mt-2">
+		<input type="checkbox" name="enabled" checked?={ a.Enabled } class="toggle toggle-sm toggle-success"/>
+		Enabled
+	</label>
 }
 
 // alertsScript keeps only alert-specific behavior; the editor itself (mount,

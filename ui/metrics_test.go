@@ -593,7 +593,7 @@ func TestHomeMetricsIngestFragment(t *testing.T) {
 	}
 
 	_, body = cl.get("/home/metrics")
-	for _, want := range []string{"1 failing", "broken-exporter", "HTTP 500", "1 datapoints", "data-reltime"} {
+	for _, want := range []string{"1 failing", "broken-exporter", "HTTP 500", "1 datapoint ·", "data-reltime"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("ingest fragment missing %q: %.300s", want, body)
 		}

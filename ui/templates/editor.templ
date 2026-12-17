@@ -32,11 +32,11 @@ func logsEditorReserve(q string) templ.SafeCSS { return editorReserve(q, 64, 21,
 templ sqlEditorModule() {
 	<style>
 		.sql-editor-host .cm-content { font-size: 15px; }
-		.sql-editor-host .cm-editor { max-height: 8rem; min-height: calc(var(--cm-reserve, 3.5rem) - 4px); }
+		.sql-editor-host .cm-editor { max-height: 8rem; min-height: calc(var(--cm-reserve, 3.5rem) - 2px); }
 		.sql-editor-host:focus-within {
-			outline: 2px solid var(--color-primary);
+			outline: 2px solid var(--ring);
 			outline-offset: 2px;
-			border-color: var(--color-primary);
+			border-color: var(--ring);
 		}
 	</style>
 	<script type="module" nonce={ templ.GetNonce(ctx) }>

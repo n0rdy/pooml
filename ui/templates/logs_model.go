@@ -29,7 +29,14 @@ type LogsView struct {
 	Cells   [][]string
 
 	Truncated bool
+
+	// Folded: the page opens with the editor folded to one line showing the
+	// query that ran. Set for full-page renders only.
+	Folded bool
 }
+
+// oneLine is a query as the folded line shows it.
+func oneLine(q string) string { return strings.Join(strings.Fields(q), " ") }
 
 type LogRow struct {
 	ID      int64
@@ -98,7 +105,7 @@ const streamLevelWidth = "w-14 justify-center shrink-0"
 // are a grid, not flex-wrap: a wide service badge must shrink, not wrap.
 const (
 	streamRowLayout = "grid grid-cols-[auto_auto_minmax(0,1fr)] @2xl:flex items-baseline gap-x-2 px-1 py-1 @2xl:py-0.5 rounded hover:bg-base-content/5 min-w-0 cursor-pointer"
-	streamMsgLayout = "font-mono text-sm truncate min-w-0 col-span-full"
+	streamMsgLayout = "font-mono text-caption truncate min-w-0 col-span-full"
 )
 
 func levelClass(l *int) string {
@@ -152,7 +159,7 @@ func rowID(id int64) string { return fmt.Sprintf("%d", id) }
 // get no tooltip because there is nothing to reveal. Hover text is identity
 // only - never action hints (those are affordance + feedback's job).
 func serviceBadgeClass(name string) string {
-	base := "badge badge-sm badge-outline font-mono cursor-pointer max-w-28 min-w-0"
+	base := "badge badge-sm border-base-content/25 bg-transparent font-mono cursor-pointer max-w-28 min-w-0"
 	if len(name) > 14 {
 		return base + " tooltip"
 	}
@@ -173,13 +180,26 @@ func levelValue(l *int) string {
 	return strconv.Itoa(*l)
 }
 
-func rowsLabel(n int, truncated bool) string {
-	label := fmt.Sprintf("%d rows", n)
-	if n == 1 {
-		label = "1 row"
+// countOf reads as a count: "1 row", "31,449 datapoints".
+func countOf(n int64, noun string) string {
+	if n != 1 {
+		noun += "s"
 	}
+	return groupDigits(n) + " " + noun
+}
+
+func groupDigits(n int64) string {
+	s := strconv.FormatInt(n, 10)
+	for i := len(s) - 3; i > 0 && s[i-1] != '-'; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
+
+func rowsLabel(n int, truncated bool) string {
+	label := countOf(int64(n), "row")
 	if truncated {
-		label += " (capped at 10000; narrow the query for the rest)"
+		label += " (capped at 10,000, narrow the query for the rest)"
 	}
 	return label
 }

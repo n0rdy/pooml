@@ -68,17 +68,65 @@ templ importMap() {
 	</script>
 }
 
-// Shell wraps authed pages in an app-shell layout: fixed nav, and main as the
-// height-bounded content region. Normal pages scroll inside main; the logs
-// page fills main exactly (h-full) and scrolls only its results pane.
+// Shell wraps authed pages in an app shell: a left rail (collapsible to an
+// icon strip, remembered) and main as the height-bounded content region.
+// Phones get a top bar with the menu instead. Normal pages scroll inside
+// main; the logs page fills main exactly and scrolls only its results pane.
 templ Shell(title string, active string, csrfToken string) {
 	@Base(title) {
-		<div class="h-dvh flex flex-col">
-			<div class="navbar bg-base-100 border-b border-base-content/10 px-2 sm:px-4 min-h-14 shrink-0">
-				<div class="flex-1 flex items-center gap-2 sm:gap-8">
-					// mobile: CSS-only dropdown (focus-based, closes on navigation);
-					// desktop keeps the tab bar
-					<div class="dropdown sm:hidden">
+		<div class="h-dvh flex">
+			<aside id="rail" class="hidden md:flex flex-col shrink-0 w-52 bg-base-100 border-r border-base-content/10 p-2 gap-0.5 overflow-y-auto overflow-x-hidden">
+				// every row is icon + label at one fixed height: collapsing hides
+				// labels and nothing else, so no row moves. The toggle sits where
+				// the logo was (the strip has room for one of them).
+				<div class="flex items-center gap-1 h-8 mb-2 shrink-0">
+					<a href="/" class="rail-brand flex-1 min-w-0 flex items-center gap-2 px-2 text-lg font-bold tracking-tight">
+						<img src="/logo.png" alt="" class="h-6 w-auto shrink-0"/>
+						pooml
+					</a>
+					<button type="button" class="rail-link" data-rail-toggle aria-controls="rail" aria-expanded="true" aria-label="Collapse navigation" title="Collapse navigation">
+						@railIcon("panel")
+					</button>
+				</div>
+				@railLink("/", "Home", "home", active == "home")
+				@railLink("/logs", "Logs", "logs", active == "logs")
+				@railLink("/metrics-explorer", "Metrics", "metrics", active == "metrics")
+				@railLink("/dashboards", "Dashboards", "dashboards", active == "dashboards")
+				@railLink("/alerts", "Alerts", "alerts", active == "alerts")
+				{{ services := railRows(ctx) }}
+				if len(services) > 0 {
+					<div class="rail-services flex flex-col gap-0.5">
+						<div class="text-caption text-ink-muted px-2 pt-4 pb-1">Services, errors today</div>
+						@RailServices(services)
+					</div>
+				}
+				<div class="mt-auto flex flex-col gap-0.5 pt-2 border-t border-base-content/10">
+					@railLink("/settings", "Settings", "settings", active == "settings")
+					// Log out is a row like the others. The theme switch changes a
+					// state instead of going somewhere, so it is not a row: an icon
+					// at the end of this one. The strip has room for one control per
+					// row, so collapsed it shows Log out only.
+					<div class="flex items-center gap-1">
+						<form method="post" action="/logout" class="flex-1 min-w-0">
+							<input type="hidden" name="csrf_token" value={ csrfToken }/>
+							<button type="submit" class="rail-link w-full cursor-pointer" title="Log out">
+								@railIcon("logout")
+								<span class="rail-label">Log out</span>
+							</button>
+						</form>
+						<label class="rail-theme swap swap-rotate btn btn-ghost btn-sm btn-square" title="Switch theme">
+							<input type="checkbox" class="js-theme-toggle" aria-label="Switch theme"/>
+							<svg class="swap-on w-[1.125rem] h-[1.125rem] fill-current" viewBox="0 0 24 24"><path d="M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Z"></path></svg>
+							<svg class="swap-off w-[1.125rem] h-[1.125rem] fill-current" viewBox="0 0 24 24"><path d="M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,5.22v.27A10.15,10.15,0,0,0,17.22,15.63a9.79,9.79,0,0,0,2.1-.22A8.11,8.11,0,0,1,12.14,19.73Z"></path></svg>
+						</label>
+					</div>
+				</div>
+			</aside>
+			<div class="flex-1 min-w-0 flex flex-col">
+				<div class="navbar bg-base-100 border-b border-base-content/10 px-2 min-h-14 shrink-0 md:hidden">
+					<div class="flex-1 flex items-center gap-2">
+						// CSS-only dropdown (focus-based, closes on navigation)
+						<div class="dropdown">
 						<div tabindex="0" role="button" class="btn btn-ghost btn-sm btn-square" aria-label="Menu">
 							<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"></path></svg>
 						</div>
@@ -91,38 +139,93 @@ templ Shell(title string, active string, csrfToken string) {
 							@menuLink("/settings", "Settings", active == "settings")
 						</ul>
 					</div>
-					<a href="/" class="flex items-center gap-2 text-lg sm:text-xl font-bold tracking-tight">
-					<img src="/logo.png" alt="" class="h-6 w-auto"/>
-					pooml
-				</a>
-					<nav class="tabs tabs-border hidden sm:flex">
-						@navLink("/", "Home", active == "home")
-						@navLink("/logs", "Logs", active == "logs")
-						@navLink("/metrics-explorer", "Metrics", active == "metrics")
-						@navLink("/dashboards", "Dashboards", active == "dashboards")
-						@navLink("/alerts", "Alerts", active == "alerts")
-						@navLink("/settings", "Settings", active == "settings")
-					</nav>
-				</div>
-				<label class="swap swap-rotate btn btn-ghost btn-circle mr-1" title="Switch theme">
-					<input type="checkbox" id="theme-toggle"/>
+						<a href="/" class="flex items-center gap-2 text-lg font-bold tracking-tight">
+							<img src="/logo.png" alt="" class="h-6 w-auto"/>
+							pooml
+						</a>
+					</div>
+					<label class="swap swap-rotate btn btn-ghost btn-circle mr-1" title="Switch theme">
+					<input type="checkbox" class="js-theme-toggle" aria-label="Switch theme"/>
 					<svg class="swap-on w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Z"></path></svg>
 					<svg class="swap-off w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,5.22v.27A10.15,10.15,0,0,0,17.22,15.63a9.79,9.79,0,0,0,2.1-.22A8.11,8.11,0,0,1,12.14,19.73Z"></path></svg>
 				</label>
-				<form method="post" action="/logout">
-					<input type="hidden" name="csrf_token" value={ csrfToken }/>
-					<button type="submit" class="btn btn-ghost btn-sm sm:btn-md">Log out</button>
-				</form>
+					<form method="post" action="/logout">
+						<input type="hidden" name="csrf_token" value={ csrfToken }/>
+						<button type="submit" class="btn btn-ghost btn-sm">Log out</button>
+					</form>
+				</div>
+				// :inherited is load-bearing (htmx 4 inheritance is opt-in): every
+				// HTMX request inside main carries the CSRF token (nosurf checks
+				// X-CSRF-Token for non-form requests)
+				<main class="flex-1 min-h-0 overflow-y-auto p-2 sm:p-4" hx-headers:inherited={ csrfHxHeaders(csrfToken) }>
+					{ children... }
+				</main>
 			</div>
-			// :inherited is load-bearing (htmx 4 inheritance is opt-in): every
-			// HTMX request inside main carries the CSRF token (nosurf checks
-			// X-CSRF-Token for non-form requests)
-			<main class="flex-1 min-h-0 overflow-y-auto p-2 sm:p-4" hx-headers:inherited={ csrfHxHeaders(csrfToken) }>
-				{ children... }
-			</main>
 		</div>
 	}
 }
+
+templ railLink(href string, label string, icon string, active bool) {
+	<a
+		href={ templ.SafeURL(href) }
+		class="rail-link"
+		title={ label }
+		if active {
+			aria-current="page"
+		}
+	>
+		@railIcon(icon)
+		<span class="rail-label">{ label }</span>
+	</a>
+}
+
+// railIcon is the one icon set: 24px grid, 2px round strokes, no fills.
+templ railIcon(name string) {
+	<svg class="w-[1.125rem] h-[1.125rem] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		switch name {
+			case "home":
+				<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"></path>
+				<path d="M9 21v-8h6v8"></path>
+			case "logs":
+				<path d="M4 6h16M4 12h16M4 18h10"></path>
+			case "metrics":
+				<path d="M3 3v18h18"></path>
+				<path d="m7 15 4-4 3 3 5-6"></path>
+			case "dashboards":
+				<rect x="3" y="3" width="7" height="9" rx="1"></rect>
+				<rect x="14" y="3" width="7" height="5" rx="1"></rect>
+				<rect x="14" y="12" width="7" height="9" rx="1"></rect>
+				<rect x="3" y="16" width="7" height="5" rx="1"></rect>
+			case "alerts":
+				<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+				<path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
+			case "settings":
+				<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"></path>
+			case "logout":
+				<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+				<path d="m16 17 5-5-5-5M21 12H9"></path>
+			case "arrow":
+				<path d="M5 12h14M13 6l6 6-6 6"></path>
+			case "panel":
+				<rect x="3" y="3" width="18" height="18" rx="2"></rect>
+				<path d="M9 3v18"></path>
+		}
+	</svg>
+}
+
+// RailServices is the rail's service list: who is sending logs, and who is
+// erroring. A row opens that service's logs.
+templ RailServices(rows []RailServiceRow) {
+	for _, r := range rows {
+		<a href={ templ.SafeURL(serviceLogsURL(r.Service)) } class="rail-link font-mono !font-normal justify-between" title={ r.Service }>
+			<span class="truncate min-w-0">{ r.Service }</span>
+			if r.Errors > 0 {
+				<span class="text-error text-caption">{ groupDigits(r.Errors) }</span>
+			}
+		</a>
+	}
+}
+
 
 func csrfHxHeaders(token string) string {
 	return fmt.Sprintf(`{"X-CSRF-Token": %q}`, token)
@@ -131,6 +234,14 @@ func csrfHxHeaders(token string) string {
 // Button tiers beyond the one primary per view; contrastFixes below is what
 // makes each visible. btnSecondary: the neutral button, drawn as an outline.
 // btnChip: a suggestion that fills the editor (example queries), not an action.
+// Two page widths and no others: with six, the column jumped on every nav
+// click. pageWide for data (logs, metrics, a dashboard, War Room). pageRead
+// for lists and forms: one width, centred (left-aligned it read as unfinished).
+const (
+	pageWide = "w-full"
+	pageRead = "w-full max-w-5xl mx-auto"
+)
+
 const (
 	btnSecondary = "btn btn-sm"
 	btnChip      = "btn btn-sm chip"
@@ -142,7 +253,12 @@ const (
 // muting maximum - see the design rule in CONTEXT.md > UI Design Direction.
 templ contrastFixes() {
 	<style>
-		body { -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+		body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-variant-numeric: tabular-nums; }
+		.btn { font-weight: 500; }
+		.link { text-decoration-thickness: 0.09em; text-underline-offset: 0.2em; }
+		.cm-editor .cm-scroller { font-family: var(--font-mono); }
+		/* dense rows read at 13px: log tables, result tables, stream rows */
+		.table.font-mono :where(td) { font-size: 0.8125rem; }
 		/* sub-16px inputs make iOS Safari zoom on focus; touch devices get 16px */
 		@media (hover: none) {
 			.input, .select, .textarea { font-size: 16px; }
@@ -184,22 +300,106 @@ templ contrastFixes() {
 		.btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-info):not(.btn-success):not(.btn-warning):not(.btn-error):not(.btn-ghost):not(.btn-link):not(.chip):not(:checked):not(.seg-selected):not(:disabled):active {
 			background-color: color-mix(in oklab, var(--color-base-content) 16%, transparent);
 		}
+		/* the rail: links are rows, the current page is a quiet fill. Closed,
+		   it is an icon strip: labels and the service list drop out. */
+		#rail .rail-link {
+			display: flex; align-items: center; gap: 0.625rem;
+			/* a fixed height, not the label's line box: a row is as tall with
+			   its label hidden as with it, so collapsing moves nothing */
+			height: 2rem; flex: none;
+			padding: 0 0.5rem; border-radius: var(--radius-field);
+			font-size: 0.875rem; font-weight: 500; color: var(--ink-soft); min-width: 0;
+		}
+		#rail .rail-link:hover { background-color: color-mix(in oklab, var(--color-base-content) 6%, transparent); }
+		#rail .rail-link[aria-current="page"] {
+			background-color: color-mix(in oklab, var(--color-base-content) 11%, transparent);
+			color: var(--color-base-content);
+		}
+		[data-rail="closed"] #rail { width: 3.25rem; }
+		[data-rail="closed"] #rail .rail-label, [data-rail="closed"] #rail .rail-services, [data-rail="closed"] #rail .rail-brand, [data-rail="closed"] #rail .rail-theme { display: none; }
+		/* a stream row's detail (dashboard log panels, War Room): the same
+		   deliberate block as on the Logs page */
+		.stream-detail {
+			background-color: var(--color-base-200);
+			box-shadow: inset 3px 0 0 var(--ink-muted);
+			border-radius: var(--radius-field);
+			padding: 0.75rem 0.75rem 0.75rem 1rem;
+			margin-block: 0.25rem;
+		}
+		/* a dashboard is a tile you open: the title is the link, stretched over
+		   the tile, and the tile answers the pointer */
+		.dash-tile:hover { box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-base-content) 32%, transparent); }
+		.dash-tile:has(a:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+		.dash-tile a:focus-visible { outline: none; }
+		/* the query that ran, folded to one line: the results get the room */
+		.sql-summary { display: none; }
+		.sql-summary.any.on { display: flex; }
+		@media (min-width: 640px) {
+			.sql-summary.on { display: flex; }
+			#sql-block.folded { display: none; }
+		}
+		.sql-summary {
+			align-items: center; gap: 0.75rem; width: 100%; text-align: left; cursor: pointer;
+			border: 1px solid color-mix(in oklab, var(--color-base-content) 20%, transparent);
+			border-radius: var(--radius-field); padding: 0.4rem 0.75rem; background-color: var(--color-base-100);
+		}
+		.sql-summary:hover { border-color: color-mix(in oklab, var(--color-base-content) 40%, transparent); }
+		.sql-summary code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--ink-soft); }
+		.sql-summary span { color: var(--ink-muted); font-size: 0.8125rem; white-space: nowrap; }
+		form.folded { display: none; }
+		/* hover answers in 150ms and a press at once: daisyUI's 200ms on both
+		   made every click feel a beat late. The one primary also gives way. */
+		.btn { transition-duration: 150ms; }
+		.btn:active { transition-duration: 0s; }
+		.btn-primary { transition-property: color, background-color, border-color, box-shadow, scale; }
+		.btn-primary:active:not(:disabled) { scale: 0.97; }
+		/* a request in flight shows on its trigger, after a beat so a fast
+		   response never flickers. The base state has no opacity transition,
+		   so it snaps back the moment the response lands. */
+		.btn.htmx-request, form.htmx-request .btn[type="submit"] {
+			opacity: 0.6;
+			cursor: progress;
+			transition: opacity 150ms ease 200ms;
+		}
+		/* a swapped-in status line replays this, so a second Save that returns
+		   the same words still visibly lands */
+		@keyframes landed { from { opacity: 0; translate: 0 4px; } }
+		.landed { animation: landed 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+		@media (prefers-reduced-motion: reduce) {
+			.landed { animation-name: landed-fade; }
+			.btn-primary:active:not(:disabled) { scale: none; }
+		}
+		@keyframes landed-fade { from { opacity: 0; } }
+		/* focus rings are ink, never tan: a tan ring is a second primary */
+		.btn-primary:focus-visible { outline-color: var(--ring); }
 		/* example chips (Logs, Metrics) are suggestions, not actions: a tinted
 		   pill, so six of them above Run never read as six more buttons like
 		   the outlined Reset. The fill is the cue, deliberately quiet. */
 		.btn.chip {
-			background-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+			background-color: color-mix(in oklab, var(--color-base-content) 7%, transparent);
 			border-color: transparent;
 			border-radius: 9999px;
 			box-shadow: none;
 			font-weight: 400;
+			/* smaller than a button on purpose: five of these at button height,
+			   filled, outweighed the Run they sit above */
+			--size: 1.5rem;
+			padding-inline: 0.625rem;
+			font-size: 0.8125rem;
+		}
+		@media (pointer: coarse) {
+			.btn.chip { --size: 2rem; }
 		}
 		.btn.chip:hover {
-			background-color: color-mix(in oklab, var(--color-base-content) 18%, transparent);
+			background-color: color-mix(in oklab, var(--color-base-content) 14%, transparent);
 		}
 		.btn.chip:active {
-			background-color: color-mix(in oklab, var(--color-base-content) 24%, transparent);
+			background-color: color-mix(in oklab, var(--color-base-content) 20%, transparent);
 		}
+		/* a destructive action that is not the primary one: the neutral outline,
+		   in the error colour. Never a bare red word next to red status text. */
+		.btn.text-error:not(.btn-ghost) { border-color: color-mix(in oklab, var(--color-error) 50%, transparent); }
+		.btn.text-error:not(.btn-ghost):hover { background-color: color-mix(in oklab, var(--color-error) 12%, transparent); border-color: var(--color-error); }
 		/* a selected segment (Shows, AND/OR, builder/text) is a choice, not an
 		   action. DaisyUI paints it primary, so it read as the page's primary
 		   button. Neutral fill, and the border carries the on/off contrast. */
@@ -212,19 +412,17 @@ templ contrastFixes() {
 			position: relative; /* above its neighbour, whose border overlaps by 1px */
 			z-index: 1;
 		}
-		/* primary is a button-background token (58% indigo); as link TEXT on a
-		   25% background it lands near 3:1, and whitening it only yields pale
-		   periwinkle. Links in dark use the info token instead: a real light
-		   blue built for dark surfaces. Hover lifts away from the surface
-		   (DaisyUI's own hover goes toward black). */
+		/* primary (tan) is a button-background token: as small link TEXT it is
+		   under 4.5:1 on a light surface. Links use the info token instead, in
+		   both themes. Dark lifts it toward white, and hover away from the surface. */
+		.link-primary {
+			color: var(--color-info);
+		}
 		[data-theme="dark"] .link-primary {
 			color: color-mix(in oklch, var(--color-info) 50%, white);
 		}
 		[data-theme="dark"] .link-primary:hover {
 			color: color-mix(in oklch, var(--color-info) 30%, white);
-		}
-		.table thead th {
-			color: color-mix(in oklab, var(--color-base-content) 90%, transparent);
 		}
 		.tabs .tab:not(.tab-active) {
 			color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
@@ -236,6 +434,11 @@ templ contrastFixes() {
 		/* CodeMirror placeholders must read as hints, not typed content: the
 		   cursor parks ON them at position 0, so styling is the only signal -
 		   and once focused, the hint yields to the cursor entirely */
+		/* editors sit ON the theme's surface: one-dark paints its own blue-grey
+		   block (#282c34) and gutter, which fought the neutral palette */
+		.cm-editor, .cm-editor .cm-gutters, .cm-editor .cm-activeLineGutter {
+			background-color: transparent !important;
+		}
 		.cm-editor .cm-placeholder {
 			color: color-mix(in oklab, var(--color-base-content) 45%, transparent) !important;
 			font-style: italic;
@@ -258,22 +461,74 @@ templ themeScript() {
 			if (localStorage.getItem("pooml-theme") === "light") {
 				document.documentElement.setAttribute("data-theme", "light");
 			}
+			// a state change that must be a cut: with transitions live, every
+			// component animates it on its own clock - a ragged cascade
+			function cut(apply) {
+				const freeze = document.createElement("style");
+				freeze.textContent = "*, *::before, *::after { transition: none !important; }";
+				document.head.appendChild(freeze);
+				apply();
+				requestAnimationFrame(() => requestAnimationFrame(() => freeze.remove()));
+			}
+			window.poomlCut = cut;
+			// the rail's state is applied before paint too, so a collapsed rail
+			// never flashes open on load
+			if (localStorage.getItem("pooml-rail") === "closed") {
+				document.documentElement.setAttribute("data-rail", "closed");
+			}
+			const toggles = () => document.querySelectorAll(".js-theme-toggle");
+			function syncRailButton() {
+				const closed = document.documentElement.getAttribute("data-rail") === "closed";
+				document.querySelectorAll("[data-rail-toggle]").forEach((b) => {
+					b.setAttribute("aria-expanded", String(!closed));
+					b.setAttribute("aria-label", closed ? "Expand navigation" : "Collapse navigation");
+					b.title = closed ? "Expand navigation" : "Collapse navigation";
+				});
+			}
 			document.addEventListener("change", (e) => {
-				if (e.target && e.target.id === "theme-toggle") {
+				if (e.target && e.target.classList && e.target.classList.contains("js-theme-toggle")) {
 					const theme = e.target.checked ? "light" : "dark";
-					// freeze transitions for the swap: otherwise every component
-					// animates the theme change on its own clock - a ragged cascade
-					const freeze = document.createElement("style");
-					freeze.textContent = "* { transition: none !important; }";
-					document.head.appendChild(freeze);
-					document.documentElement.setAttribute("data-theme", theme);
-					localStorage.setItem("pooml-theme", theme);
-					requestAnimationFrame(() => requestAnimationFrame(() => freeze.remove()));
+					cut(() => {
+						document.documentElement.setAttribute("data-theme", theme);
+						localStorage.setItem("pooml-theme", theme);
+						toggles().forEach((t) => { t.checked = theme === "light"; });
+					});
 				}
 			});
+			document.addEventListener("click", (e) => {
+				if (!e.target.closest || !e.target.closest("[data-rail-toggle]")) return;
+				const closed = document.documentElement.getAttribute("data-rail") === "closed";
+				if (closed) document.documentElement.removeAttribute("data-rail");
+				else document.documentElement.setAttribute("data-rail", "closed");
+				localStorage.setItem("pooml-rail", closed ? "open" : "closed");
+				syncRailButton();
+				window.dispatchEvent(new Event("resize")); // charts and editors re-measure
+			});
+			// a server-folded query (metrics explorer): the line opens the form
+			// again. Editors mounted while hidden re-measure on resize.
+			function unfold(bar) {
+				bar.classList.remove("on");
+				const form = bar.nextElementSibling;
+				if (form) form.classList.remove("folded");
+				window.dispatchEvent(new Event("resize"));
+				// the builder and the editor are both in the form, one of them hidden
+				const fields = form ? [...form.querySelectorAll(".cm-content, input:not([type=hidden])")] : [];
+				fields.find((el) => el.getClientRects().length)?.focus();
+			}
+			document.addEventListener("click", (e) => {
+				const bar = e.target.closest && e.target.closest("[data-unfold]");
+				if (bar) unfold(bar);
+			});
+			document.addEventListener("keydown", (e) => {
+				if ((e.key !== "e" && e.key !== "E") || e.metaKey || e.ctrlKey || e.altKey) return;
+				if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+				const bar = document.querySelector("[data-unfold].on");
+				if (bar) { e.preventDefault(); unfold(bar); }
+			});
+			// restoring the toggle is not a user action: no icon spin on every load
 			document.addEventListener("DOMContentLoaded", () => {
-				const t = document.getElementById("theme-toggle");
-				if (t && localStorage.getItem("pooml-theme") === "light") t.checked = true;
+				if (localStorage.getItem("pooml-theme") === "light") cut(() => { toggles().forEach((t) => { t.checked = true; }); });
+				syncRailButton();
 			});
 		})();
 	</script>
@@ -305,7 +560,14 @@ templ timeScript() {
 					el.title = tip(el.dataset.ts);
 				});
 			}
-			window.poomlTime = { fmt, tip, apply };
+			// a chart tick: the same 24h clock, cut to what an axis has room
+			// for. The date joins once the span passes a day.
+			function axis(ms, spanMs) {
+				const t = new Date(Number(ms));
+				const hm = p(t.getHours()) + ":" + p(t.getMinutes());
+				return spanMs > 86400000 ? p(t.getMonth() + 1) + "-" + p(t.getDate()) + " " + hm : hm;
+			}
+			window.poomlTime = { fmt, tip, apply, axis };
 		})();
 	</script>
 }
@@ -314,10 +576,3 @@ templ menuLink(href string, label string, active bool) {
 	<li><a href={ templ.SafeURL(href) } class={ templ.KV("menu-active", active) }>{ label }</a></li>
 }
 
-templ navLink(href string, label string, active bool) {
-	if active {
-		<a href={ templ.SafeURL(href) } class="tab tab-active text-base font-semibold">{ label }</a>
-	} else {
-		<a href={ templ.SafeURL(href) } class="tab text-base">{ label }</a>
-	}
-}

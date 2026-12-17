@@ -363,3 +363,32 @@ func TestCrossSiteRequestsRefused(t *testing.T) {
 		t.Errorf("logs page from a cross-site link: status = %d, want 200", got)
 	}
 }
+
+// A signed-out fragment request must move the PAGE to login. A plain 3xx is
+// followed by fetch, and the login page lands inside the card that asked.
+func TestSignedOutFragmentGoesToLogin(t *testing.T) {
+	cl := newClient(t)
+	for _, path := range []string{"/home/errors", "/logs", "/dashboards/1/panels/1/render"} {
+		req, _ := http.NewRequest(http.MethodGet, cl.srv.URL+path, nil)
+		req.Header.Set("HX-Request", "true")
+		resp, err := cl.c.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusUnauthorized || resp.Header.Get("HX-Redirect") != "/login" || len(body) != 0 {
+			t.Errorf("htmx %s signed out = %d HX-Redirect=%q body %d bytes, want 401 + /login and no body", path, resp.StatusCode, resp.Header.Get("HX-Redirect"), len(body))
+		}
+	}
+	// a normal navigation still gets the ordinary redirect
+	req, _ := http.NewRequest(http.MethodGet, cl.srv.URL+"/logs", nil)
+	resp, err := cl.c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusFound || resp.Header.Get("Location") != "/login" {
+		t.Errorf("plain /logs signed out = %d -> %q, want 302 -> /login", resp.StatusCode, resp.Header.Get("Location"))
+	}
+}

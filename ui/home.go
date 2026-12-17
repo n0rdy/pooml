@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/n0rdy/pooml/common"
@@ -245,4 +246,68 @@ func (ur *Router) homeFragmentError(w http.ResponseWriter, req *http.Request, er
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK) // htmx swaps 200s; the fragment retries in 30s anyway
 	_, _ = w.Write([]byte(`<p class="text-sm opacity-60 italic">That didn't load. Trying again shortly.</p>`))
+}
+
+// railCache keeps the rail's service list for a few seconds: it rides on
+// every full page, and a GROUP BY per navigation would be paid for nothing.
+type railCache struct {
+	mu         sync.Mutex
+	at         time.Time
+	rows       []templates.RailServiceRow
+	refreshing bool
+}
+
+const railTTL = 15 * time.Second
+
+// railServices: every service seen in 7 days with its error count for the
+// last 24 hours, erroring ones first. One caller refreshes an expired list,
+// the rest get the old one meanwhile. A failed refresh keeps the old list.
+func (ur *Router) railServices(ctx context.Context) []templates.RailServiceRow {
+	c := &ur.rail
+	c.mu.Lock()
+	if c.refreshing || (!c.at.IsZero() && time.Since(c.at) < railTTL) {
+		defer c.mu.Unlock()
+		return c.rows
+	}
+	c.refreshing = true
+	c.mu.Unlock()
+
+	rows, err := ur.queryRailServices(ctx)
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.refreshing = false
+	c.at = time.Now()
+	if err != nil {
+		log.Warn().Err(err).Msg("rail services")
+		return c.rows
+	}
+	c.rows = rows
+	return rows
+}
+
+func (ur *Router) queryRailServices(ctx context.Context) ([]templates.RailServiceRow, error) {
+	// outlives the request: a visitor who navigates away mid-query must not
+	// leave everyone else with the old list for another TTL
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), homeQueryTimeout)
+	defer cancel()
+	now := time.Now().UnixMilli()
+	rows, err := ur.Pools.LogsRead.QueryContext(ctx,
+		`SELECT service, SUM(CASE WHEN level >= ? AND timestamp > ? THEN 1 ELSE 0 END) AS errs, MAX(timestamp)
+		 FROM logs WHERE timestamp > ? GROUP BY service ORDER BY errs DESC, 3 DESC LIMIT 12`,
+		common.LevelError, now-24*60*60*1000, now-7*24*60*60*1000)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []templates.RailServiceRow
+	for rows.Next() {
+		var r templates.RailServiceRow
+		var last int64
+		if err := rows.Scan(&r.Service, &r.Errors, &last); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
 }

@@ -164,6 +164,9 @@ func (ur *Router) renderLogs(w http.ResponseWriter, req *http.Request, view temp
 	case req.Header.Get("HX-Request") == "true" && req.Header.Get("HX-History-Restore-Request") != "true":
 		ur.render(w, req, http.StatusOK, templates.LogsResults(view))
 	default:
+		// the page always opens on a query that just ran (the default one
+		// included), so it opens folded. An error keeps the editor up.
+		view.Folded = view.Error == ""
 		ur.render(w, req, http.StatusOK, templates.LogsPage(view, nosurf.Token(req)))
 	}
 }
