@@ -25,7 +25,7 @@ func TestShellRail(t *testing.T) {
 		if status != http.StatusOK {
 			t.Fatalf("%s: %d", path, status)
 		}
-		for _, want := range []string{`id="rail"`, `data-rail-toggle`, `href="/dashboards"`, "Services, errors today", "auth-svc", "payment-svc"} {
+		for _, want := range []string{`id="rail"`, `data-rail-toggle`, `href="/dashboards"`, "errors, 24h", "auth-svc", "payment-svc"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("%s: shell missing %q", path, want)
 			}
@@ -36,9 +36,16 @@ func TestShellRail(t *testing.T) {
 	}
 	// auth-svc has the seeded errors: it leads, with its count
 	_, body := cl.get("/logs")
-	rail := body[strings.Index(body, "Services, errors today"):]
+	rail := body[strings.Index(body, "errors, 24h"):]
 	if a, p := strings.Index(rail, "auth-svc"), strings.Index(rail, "payment-svc"); a < 0 || p < 0 || a > p {
 		t.Errorf("erroring service should come first in the rail")
+	}
+	// two targets per row: the name is the service's logs, the count its errors
+	if !regexp.MustCompile(`<a href="/logs\?q=[^"]*auth-svc[^"]*level[^"]*" class="rail-link rail-count"`).MatchString(rail) {
+		t.Error("the error count should link to that service's errors")
+	}
+	if !regexp.MustCompile(`<a href="/logs\?q=[^"]*payment-svc[^"]*" class="rail-link font-mono`).MatchString(rail) {
+		t.Error("the service name should link to its logs")
 	}
 	// a fragment carries no shell
 	resp := cl.getWith("/logs", map[string]string{"HX-Request": "true"})

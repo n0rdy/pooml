@@ -96,7 +96,7 @@ templ Shell(title string, active string, csrfToken string) {
 				{{ services := railRows(ctx) }}
 				if len(services) > 0 {
 					<div class="rail-services flex flex-col gap-0.5">
-						<div class="text-caption text-ink-muted px-2 pt-4 pb-1">Services, errors today</div>
+						<div class="flex justify-between text-caption text-ink-muted px-2 pt-4 pb-1"><span>Services</span><span>errors, 24h</span></div>
 						@RailServices(services)
 					</div>
 				}
@@ -217,12 +217,15 @@ templ railIcon(name string) {
 // erroring. A row opens that service's logs.
 templ RailServices(rows []RailServiceRow) {
 	for _, r := range rows {
-		<a href={ templ.SafeURL(serviceLogsURL(r.Service)) } class="rail-link font-mono !font-normal justify-between" title={ r.Service }>
-			<span class="truncate min-w-0">{ r.Service }</span>
+		// two targets: the name is the service's logs, the number the errors it counts
+		<div class="rail-row">
+			<a href={ templ.SafeURL(serviceLogsURL(r.Service)) } class="rail-link font-mono !font-normal" title={ "All logs from " + r.Service }>
+				<span class="truncate min-w-0">{ r.Service }</span>
+			</a>
 			if r.Errors > 0 {
-				<span class="text-error text-caption">{ groupDigits(r.Errors) }</span>
+				<a href={ templ.SafeURL(serviceErrorsURL(r.Service)) } class="rail-link rail-count" title={ countOf(r.Errors, "error") + " from " + r.Service + " in the last 24 hours" }>{ groupDigits(r.Errors) }</a>
 			}
-		</a>
+		</div>
 	}
 }
 
@@ -257,6 +260,15 @@ templ contrastFixes() {
 		.btn { font-weight: 500; }
 		.link { text-decoration-thickness: 0.09em; text-underline-offset: 0.2em; }
 		.cm-editor .cm-scroller { font-family: var(--font-mono); }
+		/* see poomlEditorBox: the drag handle of every query editor */
+		.editor-box { resize: both; min-width: 14rem; }
+		/* the native grip is two faint grey lines, lost on a dark surface */
+		.editor-box::-webkit-resizer {
+			background: linear-gradient(135deg, transparent 0 46%, var(--ink-muted) 46% 54%, transparent 54% 68%, var(--ink-muted) 68% 76%, transparent 76%) no-repeat bottom 3px right 3px / 9px 9px;
+		}
+		.editor-box.sized { position: relative; z-index: 20; }
+		.editor-box.sized .cm-editor { height: 100%; max-height: none; }
+		.editor-box.sized .cm-scroller { overflow: auto; }
 		/* dense rows read at 13px: log tables, result tables, stream rows */
 		.table.font-mono :where(td) { font-size: 0.8125rem; }
 		/* sub-16px inputs make iOS Safari zoom on focus; touch devices get 16px */
@@ -315,6 +327,9 @@ templ contrastFixes() {
 			background-color: color-mix(in oklab, var(--color-base-content) 11%, transparent);
 			color: var(--color-base-content);
 		}
+		#rail .rail-row { display: flex; align-items: center; gap: 2px; min-width: 0; }
+		#rail .rail-row > .rail-link:first-child { flex: 1 1 0; }
+		#rail .rail-count { color: var(--color-error); font-size: 0.8125rem; font-weight: 400; font-variant-numeric: tabular-nums; }
 		[data-rail="closed"] #rail { width: 3.25rem; }
 		[data-rail="closed"] #rail .rail-label, [data-rail="closed"] #rail .rail-services, [data-rail="closed"] #rail .rail-brand, [data-rail="closed"] #rail .rail-theme { display: none; }
 		/* a stream row's detail (dashboard log panels, War Room): the same
@@ -504,6 +519,19 @@ templ themeScript() {
 				syncRailButton();
 				window.dispatchEvent(new Event("resize")); // charts and editors re-measure
 			});
+			// query editors resize by their corner like a textarea. Once dragged the
+			// editor fills the box. It may widen into the spare room of its card,
+			// never out of it: an editor poking through the card reads as broken.
+			const editorBoxes = new ResizeObserver((entries) => {
+				for (const { target: box } of entries) {
+					if (box.style.width || box.style.height) box.classList.add("sized");
+					const edge = box.closest(".card-body") || document.querySelector("main");
+					if (!edge || !box.getClientRects().length) continue;
+					const room = edge.getBoundingClientRect().right - parseFloat(getComputedStyle(edge).paddingRight) - box.getBoundingClientRect().left;
+					box.style.maxWidth = Math.max(Math.floor(room), 0) + "px";
+				}
+			});
+			window.poomlEditorBox = (box) => editorBoxes.observe(box);
 			// a server-folded query (metrics explorer): the line opens the form
 			// again. Editors mounted while hidden re-measure on resize.
 			function unfold(bar) {

@@ -410,7 +410,8 @@ templ logsScript() {
 		/* container reserves the mounted height so the page doesn't jump when
 		   CodeMirror loads: 4rem total = cm-editor min + the 2x2px border */
 		#sql-editor { min-height: 4rem; }
-		#sql-editor .cm-editor { max-height: 10rem; min-height: calc(4rem - 2px); }
+		#sql-editor .cm-editor { min-height: calc(4rem - 2px); }
+		#sql-editor:not(.sized) .cm-editor { max-height: 10rem; }
 		/* clickable badges light up on hover so filtering reads as intended */
 		.log-row button.badge:hover {
 			filter: brightness(1.2);
@@ -634,6 +635,8 @@ templ logsScript() {
 			],
 			parent: host,
 		});
+		host.classList.add("editor-box");
+		window.poomlEditorBox(host);
 
 		// server-rejected SQL comes back with an exact position; underline it
 		document.addEventListener("sqlError", (e) => {

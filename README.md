@@ -8,6 +8,8 @@ One binary, two SQLite files, a web UI. Ship logs from FluentBit or plain HTTP, 
 scrape Prometheus endpoints, query everything with real SQL, draw charts, build dashboards, and get alerts on your
 phone.
 
+![The pooml logs view during an incident: a SQL query for warnings and errors, and a burst of payment gateway timeouts](site/public/shots/logs.png)
+
 The assumption is that you will self-host pooml on a VPS or a small cloud instance (Coolify, plain Docker, a systemd
 unit - anything works).
 
@@ -30,23 +32,6 @@ unit - anything works).
   read-only SQL access to your logs and metrics - LLMs already speak SQL, so there's no query DSL for the model to
   hallucinate around
 - **One login**: a single shared secret for the UI, API keys for ingestion
-
-## Open-source but closed-contribution
-
-Pooml is open-source, but I do not accept external contributions. This is a personal project, and I want to keep full
-control over the codebase and direction of the project. Also, I don't feel I have enough free time to review and manage
-contributions (if any).
-
-Therefore, please do not open PRs.
-
-If you find any bugs, have questions or suggestions, use the `Discussions` section for that.
-
-Transparency on what to expect:
-
-- Built for my own projects first - [reTrek](https://retrek.me) runs on it in production. The roadmap follows what I need. Ideas are welcome in Discussions, but I may say no.
-- Small and opinionated by design, and close to feature-complete for my needs. From here, expect bug fixes and dependency updates rather than a growing feature list.
-- Still 0.x: breaking changes can happen between versions.
-- Help is best effort, in my spare time.
 
 ## Quick start
 
@@ -297,6 +282,23 @@ scrape the same endpoint with the secret in `X-API-Key`.
 - Scrape targets and the Campfire base URL are fetched server-side: anyone with UI admin access can point them at
   internal network addresses. That is consistent with pooml's single-admin model (the same admin already runs arbitrary
   SQL), but worth knowing if the pooml host sits inside a sensitive network.
+
+## Open-source but closed-contribution
+
+Pooml is open-source, but I do not accept external contributions. This is a personal project, and I want to keep full
+control over the codebase and direction of the project. Also, I don't feel I have enough free time to review and manage
+contributions (if any).
+
+Therefore, please do not open PRs.
+
+If you find any bugs, have questions or suggestions, use the `Discussions` section for that.
+
+Transparency on what to expect:
+
+- Built for my own projects first - [reTrek](https://retrek.me) runs on it in production. The roadmap follows what I need. Ideas are welcome in Discussions, but I may say no.
+- Small and opinionated by design, and close to feature-complete for my needs. From here, expect bug fixes and dependency updates rather than a growing feature list.
+- Still 0.x: breaking changes can happen between versions.
+- Help is best effort, in my spare time.
 
 ## Troubleshooting
 

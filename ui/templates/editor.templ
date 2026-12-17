@@ -160,6 +160,8 @@ templ sqlEditorModule() {
 				});
 				editors.set(host, view);
 				instances.push({ view, themeComp });
+				host.classList.add("editor-box");
+				window.poomlEditorBox(host);
 			});
 		}
 
