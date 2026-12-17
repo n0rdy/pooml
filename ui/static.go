@@ -64,14 +64,40 @@ var gzipTypes = map[string]string{
 // compressing proxy.
 var gzipCache sync.Map
 
+func acceptsGzip(headers []string) bool {
+	star := false
+	for _, h := range headers {
+		for part := range strings.SplitSeq(h, ",") {
+			coding, params, _ := strings.Cut(part, ";")
+			coding = strings.ToLower(strings.TrimSpace(coding))
+			if coding != "gzip" && coding != "*" {
+				continue
+			}
+			ok := true
+			if q, found := strings.CutPrefix(strings.ToLower(strings.TrimSpace(params)), "q="); found {
+				f, err := strconv.ParseFloat(strings.TrimSpace(q), 64)
+				ok = err == nil && f > 0
+			}
+			if coding == "gzip" {
+				return ok
+			}
+			star = ok
+		}
+	}
+	return star
+}
+
 func serveGzipped(w http.ResponseWriter, req *http.Request, sub fs.FS) bool {
 	name := strings.TrimPrefix(req.URL.Path, "/static/")
 	ctype, ok := gzipTypes[path.Ext(name)]
-	if !ok || !fs.ValidPath(name) || req.Header.Get("Range") != "" ||
-		!strings.Contains(req.Header.Get("Accept-Encoding"), "gzip") {
+	if !ok || !fs.ValidPath(name) {
 		return false
 	}
+	// on the plain response too, or a shared cache hands one to the other
 	w.Header().Add("Vary", "Accept-Encoding")
+	if req.Header.Get("Range") != "" || !acceptsGzip(req.Header.Values("Accept-Encoding")) {
+		return false
+	}
 	body, hit := gzipCache.Load(name)
 	if !hit {
 		raw, err := fs.ReadFile(sub, name)

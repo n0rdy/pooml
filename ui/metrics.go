@@ -31,6 +31,10 @@ GROUP BY name, service
 ORDER BY last_seen DESC
 LIMIT 100`
 
+func sameSQL(a, b string) bool {
+	return strings.Join(strings.Fields(a), " ") == strings.Join(strings.Fields(b), " ")
+}
+
 var explorerViews = map[string]bool{"auto": true, "line": true, "bar": true, "stat": true, "table": true}
 
 func (ur *Router) metricsExplorerPage(w http.ResponseWriter, req *http.Request) {
@@ -131,17 +135,16 @@ func (ur *Router) renderExplorer(w http.ResponseWriter, req *http.Request, q, sa
 	if !explorerViews[viewSel] {
 		viewSel = "auto"
 	}
-	// a dsl-only URL is a real query, not the landing catalog. Running the
-	// catalog query unchanged IS the landing: the page opens on that query,
-	// so Run must show the same listing, not flip it to a bar chart.
-	unchanged := strings.Join(strings.Fields(q), " ") == strings.Join(strings.Fields(defaultMetricsQuery), " ")
-	landing := dsl == "" && (q == "" || (unchanged && viewSel == "auto"))
+	// only a bare URL is the landing catalog. Run always executes what the
+	// editor holds; the starter query is a listing, so "auto" means table
+	// for it (auto would chart its points column as bars).
+	landing := dsl == "" && q == ""
 	if q == "" {
 		q = defaultMetricsQuery
 	}
 	formView := viewSel
-	if landing {
-		viewSel = "table" // the landing catalog is a listing, not a chart
+	if dsl == "" && viewSel == "auto" && sameSQL(q, defaultMetricsQuery) {
+		viewSel = "table"
 	}
 	view := templates.MetricsExplorerView{
 		Query:    q,

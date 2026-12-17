@@ -168,8 +168,9 @@ func (ur *Router) updateRetentionSettings(w http.ResponseWriter, req *http.Reque
 		values[i] = n
 	}
 	// a shorter window deletes data at the next sweep: a typo ("3" for "30")
-	// must not cost 27 days, so shrinking takes a second, explicit submit
-	if req.PostFormValue("confirm_shrink") == "" {
+	// must not cost 27 days, so shrinking takes a second submit of the very
+	// values the warning named
+	if req.PostFormValue("confirm_shrink") != templates.RetentionConfirm(values[0], values[1], values[2]) {
 		var shrunk []string
 		for i := range fields {
 			if values[i] < current[i] {

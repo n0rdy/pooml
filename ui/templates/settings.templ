@@ -367,6 +367,12 @@ templ scrapeTargetStatus(t services.ScrapeTarget) {
 	}
 }
 
+// RetentionConfirm ties a shrink confirmation to the values the warning
+// named: edit a field after the warning and the save asks again.
+func RetentionConfirm(logsDays, metricsDays, firingsDays int) string {
+	return fmt.Sprintf("%d,%d,%d", logsDays, metricsDays, firingsDays)
+}
+
 // shrinkWarn non-empty is the second step of a save that shortens a window:
 // the values shown are NOT stored yet, the button confirms the deletion.
 templ RetentionSection(logsDays, metricsDays, firingsDays int, msg string, ok bool, shrinkWarn string, csrfToken string) {
@@ -382,7 +388,7 @@ templ RetentionSection(logsDays, metricsDays, firingsDays int, msg string, ok bo
 					@retentionField("alert_firings_days", "Alert history", firingsDays)
 				</div>
 				if shrinkWarn != "" {
-					<input type="hidden" name="confirm_shrink" value="1"/>
+					<input type="hidden" name="confirm_shrink" value={ RetentionConfirm(logsDays, metricsDays, firingsDays) }/>
 					<p role="alert" class="text-sm text-error">{ shrinkWarn }</p>
 					<div class="form-actions">
 						<button type="submit" class="btn btn-error btn-sm" autofocus>Save and delete older data</button>

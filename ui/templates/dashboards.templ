@@ -936,11 +936,13 @@ templ chartScripts() {
 					if (closer) opener?.focus();
 					return;
 				}
-				opener?.setAttribute("aria-expanded", "true");
 				htmx.ajax("GET", "/logs/" + row.dataset.id + "?frag=block", { target: row, swap: "afterend" })
 					.then(() => {
 						const d = row.nextElementSibling;
-						if (d && d.classList.contains("stream-detail")) d.scrollIntoView({ block: "nearest" });
+						// a log retention already took answers 404: nothing opened
+						if (!d || !d.classList.contains("stream-detail")) return;
+						opener?.setAttribute("aria-expanded", "true");
+						d.scrollIntoView({ block: "nearest" });
 					});
 			});
 

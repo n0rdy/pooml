@@ -511,8 +511,9 @@ templ themeScript() {
 				const form = bar.nextElementSibling;
 				if (form) form.classList.remove("folded");
 				window.dispatchEvent(new Event("resize"));
-				const editor = form && form.querySelector(".cm-content, input:not([type=hidden])");
-				if (editor) editor.focus();
+				// the builder and the editor are both in the form, one of them hidden
+				const fields = form ? [...form.querySelectorAll(".cm-content, input:not([type=hidden])")] : [];
+				fields.find((el) => el.getClientRects().length)?.focus();
 			}
 			document.addEventListener("click", (e) => {
 				const bar = e.target.closest && e.target.closest("[data-unfold]");

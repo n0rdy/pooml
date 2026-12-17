@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -91,9 +92,42 @@ func TestExplorerRunMatchesLoad(t *testing.T) {
 			t.Errorf("%s: the explorer should open folded", name)
 		}
 	}
+	// Run executes the editor's SQL: its own columns, not the catalog's
+	if !strings.Contains(rerun, "<th>points</th>") || strings.Contains(landing, "<th>points</th>") {
+		t.Error("run unchanged should show the query's result, the bare page the catalog")
+	}
 	// asking for a chart explicitly is still honoured
 	if _, bar := cl.get("/metrics-explorer?view=bar&q=" + url.QueryEscape(query)); !strings.Contains(bar, "data-chart=") {
 		t.Error("an explicit bar view of the opening query should chart")
+	}
+}
+
+// The rail list is refreshed by one request while the others take what is
+// cached: run with -race, this is the check that they do not trip each other.
+func TestRailConcurrentPages(t *testing.T) {
+	cl := newClient(t)
+	cl.login(testSecret, cl.csrfToken())
+	seedLogs(cl, 6)
+	var wg sync.WaitGroup
+	codes := make([]int, 12)
+	for i := range codes {
+		wg.Go(func() {
+			resp, err := cl.c.Get(cl.srv.URL + "/alerts")
+			if err != nil {
+				return
+			}
+			resp.Body.Close()
+			codes[i] = resp.StatusCode
+		})
+	}
+	wg.Wait()
+	for i, code := range codes {
+		if code != http.StatusOK {
+			t.Errorf("request %d: status %d", i, code)
+		}
+	}
+	if _, body := cl.get("/alerts"); !strings.Contains(body, "auth-svc") {
+		t.Error("the rail lost its services after concurrent loads")
 	}
 }
 

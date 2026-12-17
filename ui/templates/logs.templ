@@ -438,11 +438,11 @@ templ logsScript() {
 		}
 		/* wrap mode: #results survives fragment swaps, so the class sticks */
 		#results.wrap-lines .msg-cell { max-width: none; }
+		#results.wrap-lines .msg-text { white-space: normal; overflow-wrap: anywhere; }
 		/* wrapped, but never a wall: an 8 KB message would be 75 lines of one
-		   row. Six lines, and the row's detail has the rest. */
-		#results.wrap-lines .msg-text {
-			white-space: normal;
-			overflow-wrap: anywhere;
+		   row. Six lines, and the row's detail has the rest. Log rows only:
+		   a generic result cell has no detail to hold what a clamp would hide. */
+		#results.wrap-lines .log-row .msg-text {
 			display: -webkit-box;
 			-webkit-box-orient: vertical;
 			-webkit-line-clamp: 6;
@@ -647,8 +647,14 @@ templ logsScript() {
 		});
 
 		const form = document.getElementById("query-form");
+		const oneLine = (q) => q.replace(/\s+/g, " ").trim();
+		// the SQL each run sent: the folded line labels the rows with it, not
+		// with whatever the editor holds by the time they arrive
+		const sent = new WeakMap();
 		form.addEventListener("htmx:config:request", (e) => {
-			e.detail.ctx.request.body.set("q", view.state.doc.toString());
+			const q = view.state.doc.toString();
+			e.detail.ctx.request.body.set("q", q);
+			sent.set(e.detail.ctx, q);
 		});
 		host.addEventListener("keydown", (e) => {
 			if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -662,7 +668,6 @@ templ logsScript() {
 		const sqlBlock = document.getElementById("sql-block");
 		let keepOpen = false; // Reset runs the default query but leaves the editor up
 		function fold(on, focus) {
-			summary.querySelector("code").textContent = view.state.doc.toString().replace(/\s+/g, " ").trim();
 			summary.classList.toggle("on", on);
 			sqlBlock.classList.toggle("folded", on);
 			if (!on) {
@@ -680,7 +685,7 @@ templ logsScript() {
 		});
 		document.addEventListener("setQuery", (e) => {
 			view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: e.detail.q } });
-			summary.querySelector("code").textContent = e.detail.q.replace(/\s+/g, " ").trim();
+			summary.querySelector("code").textContent = oneLine(e.detail.q);
 			// the pulse lands on whichever form of the query is on screen
 			const lit = summary.classList.contains("on") ? summary : host;
 			lit.classList.add("query-updated");
@@ -699,14 +704,20 @@ templ logsScript() {
 		document.addEventListener("htmx:after:swap", (e) => {
 			fmtTimes();
 			applyWrap();
-			const p = pane();
-			if (!p) return;
 			const target = e.detail.ctx.target;
-			if (target && target.id === "results") {
-				// a query that failed keeps (or reopens) the editor: that is where it gets fixed
+			const ran = target && target.id === "results";
+			if (ran) {
+				// a query that failed keeps (or reopens) the editor: that is
+				// where it gets fixed. It has no results pane, so this comes first.
 				const failed = !!document.querySelector("#results > .alert-error");
+				const q = sent.get(e.detail.ctx);
+				if (q !== undefined) summary.querySelector("code").textContent = oneLine(q);
 				fold(!failed && !keepOpen, false);
 				keepOpen = false;
+			}
+			const p = pane();
+			if (!p) return;
+			if (ran) {
 				anchorBottom();
 				if (liveWanted) startLive();
 			} else if (heightBefore > 0) {
@@ -862,13 +873,15 @@ templ logsScript() {
 				if (closer) opener?.focus();
 				return;
 			}
-			opener?.setAttribute("aria-expanded", "true");
 			htmx.ajax("GET", "/logs/" + tr.dataset.id, { target: tr, swap: "afterend" }).then(() => {
 				// the row stays where it was clicked and the detail pushes the
 				// rest down. Only if the detail ends below the pane does it
 				// rise, and never past the header: the row is never lost.
 				const d = tr.nextElementSibling, p = pane();
-				if (!p || !d || !d.classList.contains("detail-row")) return;
+				// a log retention already took answers 404: nothing opened
+				if (!d || !d.classList.contains("detail-row")) return;
+				opener?.setAttribute("aria-expanded", "true");
+				if (!p) return;
 				const box = p.getBoundingClientRect(), head = p.querySelector("thead");
 				const top = box.top + (head ? head.getBoundingClientRect().height : 0);
 				const below = d.getBoundingClientRect().bottom - box.bottom;

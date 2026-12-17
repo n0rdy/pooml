@@ -50,10 +50,25 @@ func TestStaticGzip(t *testing.T) {
 		t.Errorf("gzip saved too little: %d of %d bytes", len(body), len(raw))
 	}
 
-	// a client that did not ask gets the file as is
-	resp, body = fetch("/static/styles.css", nil)
-	if resp.Header.Get("Content-Encoding") != "" || !bytes.Equal(body, raw) {
-		t.Errorf("plain response: encoding %q, %d bytes", resp.Header.Get("Content-Encoding"), len(body))
+	// a client that did not ask, or refused, gets the file as is. Vary rides
+	// on that answer too, so a shared cache keeps the two apart.
+	for _, enc := range []string{"", "gzip;q=0", "br, gzip; q=0.0", "identity, *;q=0"} {
+		hdr := map[string]string{}
+		if enc != "" {
+			hdr["Accept-Encoding"] = enc
+		}
+		resp, body = fetch("/static/styles.css", hdr)
+		if resp.Header.Get("Content-Encoding") != "" || !bytes.Equal(body, raw) {
+			t.Errorf("Accept-Encoding %q: encoding %q, %d bytes", enc, resp.Header.Get("Content-Encoding"), len(body))
+		}
+		if !slices.Contains(resp.Header.Values("Vary"), "Accept-Encoding") {
+			t.Errorf("Accept-Encoding %q: plain response has no Vary", enc)
+		}
+	}
+	for _, enc := range []string{"GZIP", "br;q=1.0, gzip;q=0.5", "*", "deflate, gzip;q=1"} {
+		if resp, _ = fetch("/static/styles.css", map[string]string{"Accept-Encoding": enc}); resp.Header.Get("Content-Encoding") != "gzip" {
+			t.Errorf("Accept-Encoding %q: want gzip", enc)
+		}
 	}
 	// a range of the compressed bytes would be useless to the caller
 	resp, _ = fetch("/static/styles.css", map[string]string{"Accept-Encoding": "gzip", "Range": "bytes=0-9"})

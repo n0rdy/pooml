@@ -49,16 +49,27 @@ func TestRetentionSettings(t *testing.T) {
 		"logs_days": {"7"}, "metrics_days": {"14"}, "alert_firings_days": {"21"},
 	})
 	if status != http.StatusOK || strings.Contains(frag, "Saved") ||
-		!strings.Contains(frag, "logs from 30 to 7 days") || !strings.Contains(frag, `name="confirm_shrink"`) {
+		!strings.Contains(frag, "logs from 30 to 7 days") || !strings.Contains(frag, `name="confirm_shrink" value="7,14,21"`) {
 		t.Fatalf("shrink without confirm: %d, %.400s", status, frag)
 	}
 	if err := cl.pools.Meta.QueryRow("SELECT value FROM settings WHERE key = 'retention.logs_days'").Scan(&stored); err == nil {
 		t.Fatalf("unconfirmed shrink stored logs_days = %q", stored)
 	}
 
+	// the confirmation covers the values the warning named and no others
+	status, frag = cl.htmxForm(http.MethodPut, "/settings/retention", token, url.Values{
+		"logs_days": {"1"}, "metrics_days": {"14"}, "alert_firings_days": {"21"}, "confirm_shrink": {"7,14,21"},
+	})
+	if status != http.StatusOK || strings.Contains(frag, "Saved") || !strings.Contains(frag, "logs from 30 to 1 days") {
+		t.Fatalf("shrink edited after the warning: %d, %.400s", status, frag)
+	}
+	if err := cl.pools.Meta.QueryRow("SELECT value FROM settings WHERE key = 'retention.logs_days'").Scan(&stored); err == nil {
+		t.Fatalf("stale confirmation stored logs_days = %q", stored)
+	}
+
 	// confirmed: persists
 	status, frag = cl.htmxForm(http.MethodPut, "/settings/retention", token, url.Values{
-		"logs_days": {"7"}, "metrics_days": {"14"}, "alert_firings_days": {"21"}, "confirm_shrink": {"1"},
+		"logs_days": {"7"}, "metrics_days": {"14"}, "alert_firings_days": {"21"}, "confirm_shrink": {"7,14,21"},
 	})
 	if status != http.StatusOK || !strings.Contains(frag, "Saved") {
 		t.Fatalf("valid save: %d, %.200s", status, frag)
