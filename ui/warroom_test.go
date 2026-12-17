@@ -27,6 +27,10 @@ func TestWarRoomDefaultPage(t *testing.T) {
 		`name="fts"`,       // logs-page controls, verbatim
 		"level &gt;= 3",    // default query visible in the hidden textarea
 		"message 3",        // level-4 rows pass the default level >= 3 filter
+		// the mini chart names its colours: errors wear the status red, and
+		// logs are pinned off slot 1 (tan beside red fails for deuteranopes)
+		`"color":"error"`,
+		`"color":"chart-2"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("war room missing %q", want)

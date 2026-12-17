@@ -8,6 +8,219 @@
   themes: dark --default, light;
 }
 
+/* pooml's own theme under daisyUI's two stock names. primary is the button
+   FILL, accent the same hue for rings, lines and data marks (3:1 on the
+   surface). Semantic colours pass as text. See docs/ui-design.md > Theme. */
+@plugin "daisyui/theme" {
+  name: "dark";
+  default: true;
+  color-scheme: dark;
+  --color-base-100: oklch(21% 0.006 264);
+  --color-base-200: oklch(17.8% 0.006 264);
+  --color-base-300: oklch(14.5% 0.006 264);
+  --color-base-content: #e8e4dd;
+  --color-primary: oklch(79% 0.16 72);
+  --color-primary-content: #16130e;
+  --color-secondary: oklch(60% 0.02 264);
+  --color-secondary-content: #16130e;
+  --color-accent: oklch(79% 0.16 72);
+  --color-accent-content: #16130e;
+  --color-neutral: oklch(27% 0.006 264);
+  --color-neutral-content: #e8e4dd;
+  --color-info: oklch(76% 0.1 235);
+  --color-info-content: oklch(20% 0.03 235);
+  --color-success: oklch(76% 0.13 160);
+  --color-success-content: oklch(20% 0.03 160);
+  --color-warning: oklch(85% 0.14 98);
+  --color-warning-content: oklch(22% 0.04 82);
+  --color-error: oklch(70% 0.17 25);
+  --color-error-content: oklch(18% 0.04 25);
+  --radius-selector: 0.375rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "light";
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: oklch(97.2% 0.004 85);
+  --color-base-300: oklch(93.5% 0.006 85);
+  --color-base-content: oklch(17% 0.012 70);
+  --color-primary: oklch(80% 0.16 74);
+  --color-primary-content: #16130e;
+  --color-secondary: oklch(45% 0.02 264);
+  --color-secondary-content: #ffffff;
+  --color-accent: oklch(58% 0.14 68);
+  --color-accent-content: #ffffff;
+  --color-neutral: oklch(30% 0.01 70);
+  --color-neutral-content: #ffffff;
+  --color-info: oklch(47% 0.13 245);
+  --color-info-content: #ffffff;
+  --color-success: oklch(45% 0.11 160);
+  --color-success-content: #ffffff;
+  --color-warning: oklch(47% 0.1 92);
+  --color-warning-content: #ffffff;
+  --color-error: oklch(51% 0.19 27);
+  --color-error-content: #ffffff;
+  --radius-selector: 0.375rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Text inks below full strength are two solid colours, not opacity: opacity
+   fades a whole subtree (links and badges inside it too) and five levels of
+   it had produced eight greys. --ring is every focus ring. --chart-N is the
+   series order, validated for colour-blind separation: never reorder it.
+   See docs/ui-design.md > Type and > Charts. */
+:root,
+[data-theme="dark"] {
+  --ink-soft: oklch(83% 0.008 80);
+  --ink-muted: oklch(70% 0.008 80);
+  --chart-1: #d78c00;
+  --chart-2: #338ced;
+  --chart-3: #00a888;
+  --chart-4: #9887ef;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-grid: rgb(255 255 255 / 0.06);
+  --chart-tip: oklch(14.5% 0.006 264);
+}
+[data-theme="light"] {
+  --ink-soft: oklch(33% 0.012 70);
+  --ink-muted: oklch(47% 0.012 70);
+  --chart-1: #be7200;
+  --chart-2: #257de0;
+  --chart-3: #00b894;
+  --chart-4: #6a4ce2;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-grid: rgb(0 0 0 / 0.06);
+  --chart-tip: #ffffff;
+}
+:root {
+  --ring: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+@theme inline {
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+}
+
+/* Spacing follows relationship, in three steps: 6px inside a pair (a label
+   and its field, a title and its description), 16px between fields and
+   between a card's parts, 24px between groups. Uniform 8px everywhere made
+   every form read as one dense block. Unlayered, like the type roles. See
+   docs/ui-design.md > Spacing. */
+.card-body {
+  padding: 1.25rem 1.5rem;
+  gap: 1rem;
+}
+/* the body under a card's own summary row starts flush */
+.card-body.pt-0 {
+  padding-top: 0;
+}
+.card-body > .card-title + p,
+.card-body > .card-head + p {
+  margin-top: -0.625rem;
+}
+/* prose in a card stops near 70 characters: it ran to 139 */
+.card-body p {
+  max-width: 70ch;
+}
+label.flex.flex-col {
+  gap: 0.375rem;
+}
+/* a form is a stack of rows, a row is a fixed grid of at most four fields,
+   and its buttons sit on their own row. Never one wrapping line of
+   whatever fits. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 44rem;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: 1rem;
+  align-items: end;
+}
+.form-row :where(.input, .select) {
+  width: 100%;
+}
+.form-group + .form-group {
+  margin-top: 0.5rem;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+@media (max-width: 640px) {
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The type roles. Sizes outside this list and Tailwind's text-sm (14px
+   body) need a reason. Unlayered on purpose: daisyUI ships its components
+   inside the utilities layer, so a layered rule here would lose to it. */
+/* the one title of a page */
+.text-title {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+/* a card or section heading */
+.text-section,
+.card-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+/* names a region the data fills: panel titles, so the chart leads */
+.text-subhead {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+/* field labels, hints, counts */
+.text-caption {
+  font-size: 0.8125rem;
+}
+/* column headers and other small uppercase labels: the only text under 13px */
+.text-label,
+.table :where(thead th) {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+/* one number that is the whole panel */
+.text-stat {
+  font-family: var(--font-sans);
+  font-size: 2.75rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
 /* class names live in the templ templates (and their generated *_templ.go)
    plus a few handler-level Go files that build class strings */
 @source "../templates";
@@ -15,6 +228,22 @@
 /* the htmx 4 event name "htmx:after:swap" reads as an after: variant of
    DaisyUI's swap class; keep that junk rule out of the build */
 @source not inline("after:swap");
+
+/* Page changes are full loads. The content fades in over 120ms. The rail is
+   outside it, so it simply stays. Deliberately NOT a cross-document view
+   transition: while one runs the whole page takes no clicks (measured:
+   about 200ms after every navigation, enough to drop a fast second click
+   in the rail). Opacity only, and off for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  main {
+    animation: page-in 120ms ease-out both;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
 
 /* Dashboard panel reorder (dashboards.templ > panelMoveScript): cards slide
    to their new grid cells. Short and front-loaded, since it follows a click. */

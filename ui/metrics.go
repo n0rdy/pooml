@@ -127,14 +127,17 @@ func (ur *Router) compileDSL(w http.ResponseWriter, req *http.Request) {
 
 func (ur *Router) renderExplorer(w http.ResponseWriter, req *http.Request, q, saveErr string) {
 	dsl := strings.TrimSpace(req.URL.Query().Get("dsl"))
-	// a dsl-only URL is a real query, not the landing catalog
-	landing := q == "" && dsl == ""
-	if q == "" {
-		q = defaultMetricsQuery
-	}
 	viewSel := req.URL.Query().Get("view")
 	if !explorerViews[viewSel] {
 		viewSel = "auto"
+	}
+	// a dsl-only URL is a real query, not the landing catalog. Running the
+	// catalog query unchanged IS the landing: the page opens on that query,
+	// so Run must show the same listing, not flip it to a bar chart.
+	unchanged := strings.Join(strings.Fields(q), " ") == strings.Join(strings.Fields(defaultMetricsQuery), " ")
+	landing := dsl == "" && (q == "" || (unchanged && viewSel == "auto"))
+	if q == "" {
+		q = defaultMetricsQuery
 	}
 	formView := viewSel
 	if landing {

@@ -50,7 +50,7 @@ func TestHomeFragments(t *testing.T) {
 
 	resp = cl.getWith("/home/volume", hx)
 	body := readBody(t, resp)
-	if !strings.Contains(body, "6 logs") || !strings.Contains(body, "bg-primary") {
+	if !strings.Contains(body, "6 logs") || !strings.Contains(body, "bg-accent") {
 		t.Errorf("volume fragment: %.300s", body)
 	}
 

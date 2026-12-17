@@ -78,11 +78,12 @@ func (ur *Router) dashboardPage(w http.ResponseWriter, req *http.Request) {
 }
 
 func (ur *Router) renderDashboard(w http.ResponseWriter, req *http.Request, errMsg string, status int) {
-	ur.renderDashboardWith(w, req, errMsg, nil, status)
+	ur.renderDashboardWith(w, req, errMsg, nil, nil, status)
 }
 
 // edit non-nil renders the header as its rename form (a refused rename).
-func (ur *Router) renderDashboardWith(w http.ResponseWriter, req *http.Request, errMsg string, edit *templates.DashboardEdit, status int) {
+// draft non-nil reopens the add-panel form with what was typed (a refused add).
+func (ur *Router) renderDashboardWith(w http.ResponseWriter, req *http.Request, errMsg string, edit *templates.DashboardEdit, draft *services.Panel, status int) {
 	id, err := strconv.ParseInt(chi.URLParam(req, "id"), 10, 64)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -103,7 +104,7 @@ func (ur *Router) renderDashboardWith(w http.ResponseWriter, req *http.Request, 
 	if d.Type == "metrics" {
 		metricNames, _ = ur.metricNames(req) // feeds the quick-query autocomplete
 	}
-	ur.render(w, req, status, templates.DashboardPage(d, panels, metricNames, errMsg, edit, nosurf.Token(req)))
+	ur.render(w, req, status, templates.DashboardPage(d, panels, metricNames, errMsg, edit, draft, nosurf.Token(req)))
 }
 
 func panelFromForm(req *http.Request, dashboardID int64) (services.Panel, error) {
@@ -191,7 +192,7 @@ func (ur *Router) createPanel(w http.ResponseWriter, req *http.Request) {
 		err = ur.Dashboards.CreatePanel(req.Context(), p)
 	}
 	if err != nil {
-		ur.renderDashboard(w, req, err.Error(), http.StatusBadRequest)
+		ur.renderDashboardWith(w, req, err.Error(), nil, &p, http.StatusBadRequest)
 		return
 	}
 	http.Redirect(w, req, fmt.Sprintf("/dashboards/%d", id), http.StatusSeeOther)

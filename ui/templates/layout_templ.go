@@ -138,9 +138,10 @@ func importMap() templ.Component {
 	})
 }
 
-// Shell wraps authed pages in an app-shell layout: fixed nav, and main as the
-// height-bounded content region. Normal pages scroll inside main; the logs
-// page fills main exactly (h-full) and scrolls only its results pane.
+// Shell wraps authed pages in an app shell: a left rail (collapsible to an
+// icon strip, remembered) and main as the height-bounded content region.
+// Phones get a top bar with the menu instead. Normal pages scroll inside
+// main; the logs page fills main exactly and scrolls only its results pane.
 func Shell(title string, active string, csrfToken string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -171,7 +172,83 @@ func Shell(title string, active string, csrfToken string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"h-dvh flex flex-col\"><div class=\"navbar bg-base-100 border-b border-base-content/10 px-2 sm:px-4 min-h-14 shrink-0\"><div class=\"flex-1 flex items-center gap-2 sm:gap-8\"><div class=\"dropdown sm:hidden\"><div tabindex=\"0\" role=\"button\" class=\"btn btn-ghost btn-sm btn-square\" aria-label=\"Menu\"><svg class=\"w-5 h-5 fill-current\" viewBox=\"0 0 24 24\"><path d=\"M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z\"></path></svg></div><ul tabindex=\"0\" class=\"dropdown-content menu bg-base-100 rounded-box z-30 w-44 p-2 shadow-lg border border-base-content/10\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"h-dvh flex\"><aside id=\"rail\" class=\"hidden md:flex flex-col shrink-0 w-52 bg-base-100 border-r border-base-content/10 p-2 gap-0.5 overflow-y-auto overflow-x-hidden\"><div class=\"flex items-center gap-1 h-8 mb-2 shrink-0\"><a href=\"/\" class=\"rail-brand flex-1 min-w-0 flex items-center gap-2 px-2 text-lg font-bold tracking-tight\"><img src=\"/logo.png\" alt=\"\" class=\"h-6 w-auto shrink-0\"> pooml</a> <button type=\"button\" class=\"rail-link\" data-rail-toggle aria-controls=\"rail\" aria-expanded=\"true\" aria-label=\"Collapse navigation\" title=\"Collapse navigation\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = railIcon("panel").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</button></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = railLink("/", "Home", "home", active == "home").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = railLink("/logs", "Logs", "logs", active == "logs").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = railLink("/metrics-explorer", "Metrics", "metrics", active == "metrics").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = railLink("/dashboards", "Dashboards", "dashboards", active == "dashboards").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = railLink("/alerts", "Alerts", "alerts", active == "alerts").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			services := railRows(ctx)
+			if len(services) > 0 {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"rail-services flex flex-col gap-0.5\"><div class=\"text-caption text-ink-muted px-2 pt-4 pb-1\">Services, errors today</div>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = RailServices(services).Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</div>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<div class=\"mt-auto flex flex-col gap-0.5 pt-2 border-t border-base-content/10\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = railLink("/settings", "Settings", "settings", active == "settings").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<div class=\"flex items-center gap-1\"><form method=\"post\" action=\"/logout\" class=\"flex-1 min-w-0\"><input type=\"hidden\" name=\"csrf_token\" value=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var8 string
+			templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(csrfToken).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 111, Col: 63}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\"> <button type=\"submit\" class=\"rail-link w-full cursor-pointer\" title=\"Log out\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = railIcon("logout").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<span class=\"rail-label\">Log out</span></button></form><label class=\"rail-theme swap swap-rotate btn btn-ghost btn-sm btn-square\" title=\"Switch theme\"><input type=\"checkbox\" class=\"js-theme-toggle\" aria-label=\"Switch theme\"> <svg class=\"swap-on w-[1.125rem] h-[1.125rem] fill-current\" viewBox=\"0 0 24 24\"><path d=\"M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Z\"></path></svg> <svg class=\"swap-off w-[1.125rem] h-[1.125rem] fill-current\" viewBox=\"0 0 24 24\"><path d=\"M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,5.22v.27A10.15,10.15,0,0,0,17.22,15.63a9.79,9.79,0,0,0,2.1-.22A8.11,8.11,0,0,1,12.14,19.73Z\"></path></svg></label></div></div></aside><div class=\"flex-1 min-w-0 flex flex-col\"><div class=\"navbar bg-base-100 border-b border-base-content/10 px-2 min-h-14 shrink-0 md:hidden\"><div class=\"flex-1 flex items-center gap-2\"><div class=\"dropdown\"><div tabindex=\"0\" role=\"button\" class=\"btn btn-ghost btn-sm btn-square\" aria-label=\"Menu\"><svg class=\"w-5 h-5 fill-current\" viewBox=\"0 0 24 24\"><path d=\"M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z\"></path></svg></div><ul tabindex=\"0\" class=\"dropdown-content menu bg-base-100 rounded-box z-30 w-44 p-2 shadow-lg border border-base-content/10\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -199,61 +276,33 @@ func Shell(title string, active string, csrfToken string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</ul></div><a href=\"/\" class=\"flex items-center gap-2 text-lg sm:text-xl font-bold tracking-tight\"><img src=\"/logo.png\" alt=\"\" class=\"h-6 w-auto\"> pooml</a><nav class=\"tabs tabs-border hidden sm:flex\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = navLink("/", "Home", active == "home").Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = navLink("/logs", "Logs", active == "logs").Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = navLink("/metrics-explorer", "Metrics", active == "metrics").Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = navLink("/dashboards", "Dashboards", active == "dashboards").Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = navLink("/alerts", "Alerts", active == "alerts").Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = navLink("/settings", "Settings", active == "settings").Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</nav></div><label class=\"swap swap-rotate btn btn-ghost btn-circle mr-1\" title=\"Switch theme\"><input type=\"checkbox\" id=\"theme-toggle\"> <svg class=\"swap-on w-5 h-5 fill-current\" viewBox=\"0 0 24 24\"><path d=\"M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Z\"></path></svg> <svg class=\"swap-off w-5 h-5 fill-current\" viewBox=\"0 0 24 24\"><path d=\"M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,5.22v.27A10.15,10.15,0,0,0,17.22,15.63a9.79,9.79,0,0,0,2.1-.22A8.11,8.11,0,0,1,12.14,19.73Z\"></path></svg></label><form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf_token\" value=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var8 string
-			templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(csrfToken).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 113, Col: 61}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\"> <button type=\"submit\" class=\"btn btn-ghost btn-sm sm:btn-md\">Log out</button></form></div><main class=\"flex-1 min-h-0 overflow-y-auto p-2 sm:p-4\" hx-headers:inherited=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</ul></div><a href=\"/\" class=\"flex items-center gap-2 text-lg font-bold tracking-tight\"><img src=\"/logo.png\" alt=\"\" class=\"h-6 w-auto\"> pooml</a></div><label class=\"swap swap-rotate btn btn-ghost btn-circle mr-1\" title=\"Switch theme\"><input type=\"checkbox\" class=\"js-theme-toggle\" aria-label=\"Switch theme\"> <svg class=\"swap-on w-5 h-5 fill-current\" viewBox=\"0 0 24 24\"><path d=\"M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Z\"></path></svg> <svg class=\"swap-off w-5 h-5 fill-current\" viewBox=\"0 0 24 24\"><path d=\"M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,5.22v.27A10.15,10.15,0,0,0,17.22,15.63a9.79,9.79,0,0,0,2.1-.22A8.11,8.11,0,0,1,12.14,19.73Z\"></path></svg></label><form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf_token\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var9 string
-			templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(csrfHxHeaders(csrfToken)).Resolve(ctx)
+			templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(csrfToken).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 120, Col: 106}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 153, Col: 62}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\"> <button type=\"submit\" class=\"btn btn-ghost btn-sm\">Log out</button></form></div><main class=\"flex-1 min-h-0 overflow-y-auto p-2 sm:p-4\" hx-headers:inherited=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var10 string
+			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(csrfHxHeaders(csrfToken)).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 160, Col: 107}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -261,7 +310,7 @@ func Shell(title string, active string, csrfToken string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</main></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</main></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -275,6 +324,256 @@ func Shell(title string, active string, csrfToken string) templ.Component {
 	})
 }
 
+func railLink(href string, label string, icon string, active bool) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<a href=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var12 string
+		templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(href)).ResolveURL(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 170, Col: 28}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" class=\"rail-link\" title=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var13 string
+		templ_7745c5c3_Var13, templ_7745c5c3_Err = templruntime.NewAttributeExpression(label).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 172, Col: 15}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if active {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, " aria-current=\"page\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, ">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = railIcon(icon).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<span class=\"rail-label\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var14 string
+		templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(label)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 178, Col: 34}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</span></a>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// railIcon is the one icon set: 24px grid, 2px round strokes, no fills.
+func railIcon(name string) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<svg class=\"w-[1.125rem] h-[1.125rem] shrink-0\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		switch name {
+		case "home":
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z\"></path> <path d=\"M9 21v-8h6v8\"></path>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		case "logs":
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<path d=\"M4 6h16M4 12h16M4 18h10\"></path>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		case "metrics":
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<path d=\"M3 3v18h18\"></path> <path d=\"m7 15 4-4 3 3 5-6\"></path>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		case "dashboards":
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1\"></rect> <rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1\"></rect> <rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1\"></rect> <rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1\"></rect>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		case "alerts":
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"></path> <path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"></path>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		case "settings":
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<path d=\"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4\"></path>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		case "logout":
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"></path> <path d=\"m16 17 5-5-5-5M21 12H9\"></path>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		case "arrow":
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<path d=\"M5 12h14M13 6l6 6-6 6\"></path>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		case "panel":
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"></rect> <path d=\"M9 3v18\"></path>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</svg>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// RailServices is the rail's service list: who is sending logs, and who is
+// erroring. A row opens that service's logs.
+func RailServices(rows []RailServiceRow) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		for _, r := range rows {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<a href=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var17 string
+			templ_7745c5c3_Var17, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(serviceLogsURL(r.Service))).ResolveURL(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 220, Col: 52}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "\" class=\"rail-link font-mono !font-normal justify-between\" title=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var18 string
+			templ_7745c5c3_Var18, templ_7745c5c3_Err = templruntime.NewAttributeExpression(r.Service).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 220, Col: 129}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var18)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "\"><span class=\"truncate min-w-0\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var19 string
+			templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(r.Service)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 221, Col: 45}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "</span> ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if r.Errors > 0 {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<span class=\"text-error text-caption\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var20 string
+				templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(groupDigits(r.Errors))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 223, Col: 65}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "</span>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "</a>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		return nil
+	})
+}
+
 func csrfHxHeaders(token string) string {
 	return fmt.Sprintf(`{"X-CSRF-Token": %q}`, token)
 }
@@ -282,6 +581,14 @@ func csrfHxHeaders(token string) string {
 // Button tiers beyond the one primary per view; contrastFixes below is what
 // makes each visible. btnSecondary: the neutral button, drawn as an outline.
 // btnChip: a suggestion that fills the editor (example queries), not an action.
+// Two page widths and no others: with six, the column jumped on every nav
+// click. pageWide for data (logs, metrics, a dashboard, War Room). pageRead
+// for lists and forms: one width, centred (left-aligned it read as unfinished).
+const (
+	pageWide = "w-full"
+	pageRead = "w-full max-w-5xl mx-auto"
+)
+
 const (
 	btnSecondary = "btn btn-sm"
 	btnChip      = "btn btn-sm chip"
@@ -308,7 +615,7 @@ func contrastFixes() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<style>\n\t\tbody { -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }\n\t\t/* sub-16px inputs make iOS Safari zoom on focus; touch devices get 16px */\n\t\t@media (hover: none) {\n\t\t\t.input, .select, .textarea { font-size: 16px; }\n\t\t}\n\t\t/* one card treatment everywhere. Light: layered translucent shadows\n\t\t   read as physically raised. Dark: shadows are invisible, so the\n\t\t   stack collapses to a single quiet ring - alpha-white borders at\n\t\t   15% were the old \"FOSS glow\". */\n\t\t:root {\n\t\t\t--elevation-raised:\n\t\t\t\t0 0 0 1px rgb(0 0 0 / 0.05),\n\t\t\t\t0 1px 3px rgb(0 0 0 / 0.05),\n\t\t\t\t0 4px 10px -4px rgb(0 0 0 / 0.05);\n\t\t}\n\t\t[data-theme=\"dark\"] {\n\t\t\t--elevation-raised: 0 0 0 1px rgb(255 255 255 / 0.09);\n\t\t}\n\t\t.card { box-shadow: var(--elevation-raised); }\n\t\t/* hover must move AWAY from the surface: base-content alpha lightens\n\t\t   on dark and darkens on light; DaisyUI's ghost hover goes the wrong\n\t\t   way (toward black) on dark themes */\n\t\t.btn-ghost:not(:active):hover {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 8%, transparent);\n\t\t}\n\t\t/* DaisyUI fills a neutral button with base-200, the page's own colour:\n\t\t   1.1:1 against a card or the page, so its box is invisible in both\n\t\t   themes. Neutral buttons are an outline: the app's secondary button. */\n\t\t.btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-info):not(.btn-success):not(.btn-warning):not(.btn-error):not(.btn-ghost):not(.btn-link):not(.chip):not(:checked):not(.seg-selected):not(:disabled) {\n\t\t\tbackground-color: transparent;\n\t\t\tborder-color: color-mix(in oklab, var(--color-base-content) 30%, transparent);\n\t\t\tbox-shadow: none;\n\t\t}\n\t\t/* hover and press move AWAY from the surface in both themes (DaisyUI\n\t\t   mixes toward black regardless, which sinks into a dark page) */\n\t\t.btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-info):not(.btn-success):not(.btn-warning):not(.btn-error):not(.btn-ghost):not(.btn-link):not(.chip):not(:checked):not(.seg-selected):not(:disabled):hover {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);\n\t\t\tborder-color: color-mix(in oklab, var(--color-base-content) 45%, transparent);\n\t\t}\n\t\t.btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-info):not(.btn-success):not(.btn-warning):not(.btn-error):not(.btn-ghost):not(.btn-link):not(.chip):not(:checked):not(.seg-selected):not(:disabled):active {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 16%, transparent);\n\t\t}\n\t\t/* example chips (Logs, Metrics) are suggestions, not actions: a tinted\n\t\t   pill, so six of them above Run never read as six more buttons like\n\t\t   the outlined Reset. The fill is the cue, deliberately quiet. */\n\t\t.btn.chip {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);\n\t\t\tborder-color: transparent;\n\t\t\tborder-radius: 9999px;\n\t\t\tbox-shadow: none;\n\t\t\tfont-weight: 400;\n\t\t}\n\t\t.btn.chip:hover {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 18%, transparent);\n\t\t}\n\t\t.btn.chip:active {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 24%, transparent);\n\t\t}\n\t\t/* a selected segment (Shows, AND/OR, builder/text) is a choice, not an\n\t\t   action. DaisyUI paints it primary, so it read as the page's primary\n\t\t   button. Neutral fill, and the border carries the on/off contrast. */\n\t\t.join > .btn:checked,\n\t\t.join > .btn.seg-selected {\n\t\t\t--btn-color: color-mix(in oklab, var(--color-base-content) 28%, var(--color-base-100));\n\t\t\t--btn-bg: var(--btn-color); /* pinned: clicking it does nothing, so no hover shift */\n\t\t\t--btn-fg: var(--color-base-content);\n\t\t\tborder-color: color-mix(in oklab, var(--color-base-content) 55%, var(--color-base-100));\n\t\t\tposition: relative; /* above its neighbour, whose border overlaps by 1px */\n\t\t\tz-index: 1;\n\t\t}\n\t\t/* primary is a button-background token (58% indigo); as link TEXT on a\n\t\t   25% background it lands near 3:1, and whitening it only yields pale\n\t\t   periwinkle. Links in dark use the info token instead: a real light\n\t\t   blue built for dark surfaces. Hover lifts away from the surface\n\t\t   (DaisyUI's own hover goes toward black). */\n\t\t[data-theme=\"dark\"] .link-primary {\n\t\t\tcolor: color-mix(in oklch, var(--color-info) 50%, white);\n\t\t}\n\t\t[data-theme=\"dark\"] .link-primary:hover {\n\t\t\tcolor: color-mix(in oklch, var(--color-info) 30%, white);\n\t\t}\n\t\t.table thead th {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 90%, transparent);\n\t\t}\n\t\t.tabs .tab:not(.tab-active) {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 80%, transparent);\n\t\t}\n\t\tinput::placeholder,\n\t\ttextarea::placeholder {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 55%, transparent);\n\t\t}\n\t\t/* CodeMirror placeholders must read as hints, not typed content: the\n\t\t   cursor parks ON them at position 0, so styling is the only signal -\n\t\t   and once focused, the hint yields to the cursor entirely */\n\t\t.cm-editor .cm-placeholder {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 45%, transparent) !important;\n\t\t\tfont-style: italic;\n\t\t}\n\t\t/* display, not visibility: a hidden-but-laid-out placeholder still\n\t\t   stretches the line box (italic substitute-font metrics), drawing\n\t\t   the caret off-center in the empty+focused state */\n\t\t.cm-editor.cm-focused .cm-placeholder {\n\t\t\tdisplay: none;\n\t\t}\n\t</style>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<style>\n\t\tbody { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-variant-numeric: tabular-nums; }\n\t\t.btn { font-weight: 500; }\n\t\t.link { text-decoration-thickness: 0.09em; text-underline-offset: 0.2em; }\n\t\t.cm-editor .cm-scroller { font-family: var(--font-mono); }\n\t\t/* dense rows read at 13px: log tables, result tables, stream rows */\n\t\t.table.font-mono :where(td) { font-size: 0.8125rem; }\n\t\t/* sub-16px inputs make iOS Safari zoom on focus; touch devices get 16px */\n\t\t@media (hover: none) {\n\t\t\t.input, .select, .textarea { font-size: 16px; }\n\t\t}\n\t\t/* one card treatment everywhere. Light: layered translucent shadows\n\t\t   read as physically raised. Dark: shadows are invisible, so the\n\t\t   stack collapses to a single quiet ring - alpha-white borders at\n\t\t   15% were the old \"FOSS glow\". */\n\t\t:root {\n\t\t\t--elevation-raised:\n\t\t\t\t0 0 0 1px rgb(0 0 0 / 0.05),\n\t\t\t\t0 1px 3px rgb(0 0 0 / 0.05),\n\t\t\t\t0 4px 10px -4px rgb(0 0 0 / 0.05);\n\t\t}\n\t\t[data-theme=\"dark\"] {\n\t\t\t--elevation-raised: 0 0 0 1px rgb(255 255 255 / 0.09);\n\t\t}\n\t\t.card { box-shadow: var(--elevation-raised); }\n\t\t/* hover must move AWAY from the surface: base-content alpha lightens\n\t\t   on dark and darkens on light; DaisyUI's ghost hover goes the wrong\n\t\t   way (toward black) on dark themes */\n\t\t.btn-ghost:not(:active):hover {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 8%, transparent);\n\t\t}\n\t\t/* DaisyUI fills a neutral button with base-200, the page's own colour:\n\t\t   1.1:1 against a card or the page, so its box is invisible in both\n\t\t   themes. Neutral buttons are an outline: the app's secondary button. */\n\t\t.btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-info):not(.btn-success):not(.btn-warning):not(.btn-error):not(.btn-ghost):not(.btn-link):not(.chip):not(:checked):not(.seg-selected):not(:disabled) {\n\t\t\tbackground-color: transparent;\n\t\t\tborder-color: color-mix(in oklab, var(--color-base-content) 30%, transparent);\n\t\t\tbox-shadow: none;\n\t\t}\n\t\t/* hover and press move AWAY from the surface in both themes (DaisyUI\n\t\t   mixes toward black regardless, which sinks into a dark page) */\n\t\t.btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-info):not(.btn-success):not(.btn-warning):not(.btn-error):not(.btn-ghost):not(.btn-link):not(.chip):not(:checked):not(.seg-selected):not(:disabled):hover {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);\n\t\t\tborder-color: color-mix(in oklab, var(--color-base-content) 45%, transparent);\n\t\t}\n\t\t.btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-info):not(.btn-success):not(.btn-warning):not(.btn-error):not(.btn-ghost):not(.btn-link):not(.chip):not(:checked):not(.seg-selected):not(:disabled):active {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 16%, transparent);\n\t\t}\n\t\t/* the rail: links are rows, the current page is a quiet fill. Closed,\n\t\t   it is an icon strip: labels and the service list drop out. */\n\t\t#rail .rail-link {\n\t\t\tdisplay: flex; align-items: center; gap: 0.625rem;\n\t\t\t/* a fixed height, not the label's line box: a row is as tall with\n\t\t\t   its label hidden as with it, so collapsing moves nothing */\n\t\t\theight: 2rem; flex: none;\n\t\t\tpadding: 0 0.5rem; border-radius: var(--radius-field);\n\t\t\tfont-size: 0.875rem; font-weight: 500; color: var(--ink-soft); min-width: 0;\n\t\t}\n\t\t#rail .rail-link:hover { background-color: color-mix(in oklab, var(--color-base-content) 6%, transparent); }\n\t\t#rail .rail-link[aria-current=\"page\"] {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 11%, transparent);\n\t\t\tcolor: var(--color-base-content);\n\t\t}\n\t\t[data-rail=\"closed\"] #rail { width: 3.25rem; }\n\t\t[data-rail=\"closed\"] #rail .rail-label, [data-rail=\"closed\"] #rail .rail-services, [data-rail=\"closed\"] #rail .rail-brand, [data-rail=\"closed\"] #rail .rail-theme { display: none; }\n\t\t/* a stream row's detail (dashboard log panels, War Room): the same\n\t\t   deliberate block as on the Logs page */\n\t\t.stream-detail {\n\t\t\tbackground-color: var(--color-base-200);\n\t\t\tbox-shadow: inset 3px 0 0 var(--ink-muted);\n\t\t\tborder-radius: var(--radius-field);\n\t\t\tpadding: 0.75rem 0.75rem 0.75rem 1rem;\n\t\t\tmargin-block: 0.25rem;\n\t\t}\n\t\t/* a dashboard is a tile you open: the title is the link, stretched over\n\t\t   the tile, and the tile answers the pointer */\n\t\t.dash-tile:hover { box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-base-content) 32%, transparent); }\n\t\t.dash-tile:has(a:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }\n\t\t.dash-tile a:focus-visible { outline: none; }\n\t\t/* the query that ran, folded to one line: the results get the room */\n\t\t.sql-summary { display: none; }\n\t\t.sql-summary.any.on { display: flex; }\n\t\t@media (min-width: 640px) {\n\t\t\t.sql-summary.on { display: flex; }\n\t\t\t#sql-block.folded { display: none; }\n\t\t}\n\t\t.sql-summary {\n\t\t\talign-items: center; gap: 0.75rem; width: 100%; text-align: left; cursor: pointer;\n\t\t\tborder: 1px solid color-mix(in oklab, var(--color-base-content) 20%, transparent);\n\t\t\tborder-radius: var(--radius-field); padding: 0.4rem 0.75rem; background-color: var(--color-base-100);\n\t\t}\n\t\t.sql-summary:hover { border-color: color-mix(in oklab, var(--color-base-content) 40%, transparent); }\n\t\t.sql-summary code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--ink-soft); }\n\t\t.sql-summary span { color: var(--ink-muted); font-size: 0.8125rem; white-space: nowrap; }\n\t\tform.folded { display: none; }\n\t\t/* hover answers in 150ms and a press at once: daisyUI's 200ms on both\n\t\t   made every click feel a beat late. The one primary also gives way. */\n\t\t.btn { transition-duration: 150ms; }\n\t\t.btn:active { transition-duration: 0s; }\n\t\t.btn-primary { transition-property: color, background-color, border-color, box-shadow, scale; }\n\t\t.btn-primary:active:not(:disabled) { scale: 0.97; }\n\t\t/* a request in flight shows on its trigger, after a beat so a fast\n\t\t   response never flickers. The base state has no opacity transition,\n\t\t   so it snaps back the moment the response lands. */\n\t\t.btn.htmx-request, form.htmx-request .btn[type=\"submit\"] {\n\t\t\topacity: 0.6;\n\t\t\tcursor: progress;\n\t\t\ttransition: opacity 150ms ease 200ms;\n\t\t}\n\t\t/* a swapped-in status line replays this, so a second Save that returns\n\t\t   the same words still visibly lands */\n\t\t@keyframes landed { from { opacity: 0; translate: 0 4px; } }\n\t\t.landed { animation: landed 200ms cubic-bezier(0.23, 1, 0.32, 1); }\n\t\t@media (prefers-reduced-motion: reduce) {\n\t\t\t.landed { animation-name: landed-fade; }\n\t\t\t.btn-primary:active:not(:disabled) { scale: none; }\n\t\t}\n\t\t@keyframes landed-fade { from { opacity: 0; } }\n\t\t/* focus rings are ink, never tan: a tan ring is a second primary */\n\t\t.btn-primary:focus-visible { outline-color: var(--ring); }\n\t\t/* example chips (Logs, Metrics) are suggestions, not actions: a tinted\n\t\t   pill, so six of them above Run never read as six more buttons like\n\t\t   the outlined Reset. The fill is the cue, deliberately quiet. */\n\t\t.btn.chip {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 7%, transparent);\n\t\t\tborder-color: transparent;\n\t\t\tborder-radius: 9999px;\n\t\t\tbox-shadow: none;\n\t\t\tfont-weight: 400;\n\t\t\t/* smaller than a button on purpose: five of these at button height,\n\t\t\t   filled, outweighed the Run they sit above */\n\t\t\t--size: 1.5rem;\n\t\t\tpadding-inline: 0.625rem;\n\t\t\tfont-size: 0.8125rem;\n\t\t}\n\t\t@media (pointer: coarse) {\n\t\t\t.btn.chip { --size: 2rem; }\n\t\t}\n\t\t.btn.chip:hover {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 14%, transparent);\n\t\t}\n\t\t.btn.chip:active {\n\t\t\tbackground-color: color-mix(in oklab, var(--color-base-content) 20%, transparent);\n\t\t}\n\t\t/* a destructive action that is not the primary one: the neutral outline,\n\t\t   in the error colour. Never a bare red word next to red status text. */\n\t\t.btn.text-error:not(.btn-ghost) { border-color: color-mix(in oklab, var(--color-error) 50%, transparent); }\n\t\t.btn.text-error:not(.btn-ghost):hover { background-color: color-mix(in oklab, var(--color-error) 12%, transparent); border-color: var(--color-error); }\n\t\t/* a selected segment (Shows, AND/OR, builder/text) is a choice, not an\n\t\t   action. DaisyUI paints it primary, so it read as the page's primary\n\t\t   button. Neutral fill, and the border carries the on/off contrast. */\n\t\t.join > .btn:checked,\n\t\t.join > .btn.seg-selected {\n\t\t\t--btn-color: color-mix(in oklab, var(--color-base-content) 28%, var(--color-base-100));\n\t\t\t--btn-bg: var(--btn-color); /* pinned: clicking it does nothing, so no hover shift */\n\t\t\t--btn-fg: var(--color-base-content);\n\t\t\tborder-color: color-mix(in oklab, var(--color-base-content) 55%, var(--color-base-100));\n\t\t\tposition: relative; /* above its neighbour, whose border overlaps by 1px */\n\t\t\tz-index: 1;\n\t\t}\n\t\t/* primary (tan) is a button-background token: as small link TEXT it is\n\t\t   under 4.5:1 on a light surface. Links use the info token instead, in\n\t\t   both themes. Dark lifts it toward white, and hover away from the surface. */\n\t\t.link-primary {\n\t\t\tcolor: var(--color-info);\n\t\t}\n\t\t[data-theme=\"dark\"] .link-primary {\n\t\t\tcolor: color-mix(in oklch, var(--color-info) 50%, white);\n\t\t}\n\t\t[data-theme=\"dark\"] .link-primary:hover {\n\t\t\tcolor: color-mix(in oklch, var(--color-info) 30%, white);\n\t\t}\n\t\t.tabs .tab:not(.tab-active) {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 80%, transparent);\n\t\t}\n\t\tinput::placeholder,\n\t\ttextarea::placeholder {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 55%, transparent);\n\t\t}\n\t\t/* CodeMirror placeholders must read as hints, not typed content: the\n\t\t   cursor parks ON them at position 0, so styling is the only signal -\n\t\t   and once focused, the hint yields to the cursor entirely */\n\t\t/* editors sit ON the theme's surface: one-dark paints its own blue-grey\n\t\t   block (#282c34) and gutter, which fought the neutral palette */\n\t\t.cm-editor, .cm-editor .cm-gutters, .cm-editor .cm-activeLineGutter {\n\t\t\tbackground-color: transparent !important;\n\t\t}\n\t\t.cm-editor .cm-placeholder {\n\t\t\tcolor: color-mix(in oklab, var(--color-base-content) 45%, transparent) !important;\n\t\t\tfont-style: italic;\n\t\t}\n\t\t/* display, not visibility: a hidden-but-laid-out placeholder still\n\t\t   stretches the line box (italic substitute-font metrics), drawing\n\t\t   the caret off-center in the empty+focused state */\n\t\t.cm-editor.cm-focused .cm-placeholder {\n\t\t\tdisplay: none;\n\t\t}\n\t</style>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -336,20 +643,20 @@ func themeScript() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<script nonce=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "<script nonce=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var12 string
-		templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.GetNonce(ctx)).Resolve(ctx)
+		var templ_7745c5c3_Var23 string
+		templ_7745c5c3_Var23, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.GetNonce(ctx)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 256, Col: 36}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 459, Col: 36}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var23)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\">\n\t\t(() => {\n\t\t\tif (localStorage.getItem(\"pooml-theme\") === \"light\") {\n\t\t\t\tdocument.documentElement.setAttribute(\"data-theme\", \"light\");\n\t\t\t}\n\t\t\tdocument.addEventListener(\"change\", (e) => {\n\t\t\t\tif (e.target && e.target.id === \"theme-toggle\") {\n\t\t\t\t\tconst theme = e.target.checked ? \"light\" : \"dark\";\n\t\t\t\t\t// freeze transitions for the swap: otherwise every component\n\t\t\t\t\t// animates the theme change on its own clock - a ragged cascade\n\t\t\t\t\tconst freeze = document.createElement(\"style\");\n\t\t\t\t\tfreeze.textContent = \"* { transition: none !important; }\";\n\t\t\t\t\tdocument.head.appendChild(freeze);\n\t\t\t\t\tdocument.documentElement.setAttribute(\"data-theme\", theme);\n\t\t\t\t\tlocalStorage.setItem(\"pooml-theme\", theme);\n\t\t\t\t\trequestAnimationFrame(() => requestAnimationFrame(() => freeze.remove()));\n\t\t\t\t}\n\t\t\t});\n\t\t\tdocument.addEventListener(\"DOMContentLoaded\", () => {\n\t\t\t\tconst t = document.getElementById(\"theme-toggle\");\n\t\t\t\tif (t && localStorage.getItem(\"pooml-theme\") === \"light\") t.checked = true;\n\t\t\t});\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "\">\n\t\t(() => {\n\t\t\tif (localStorage.getItem(\"pooml-theme\") === \"light\") {\n\t\t\t\tdocument.documentElement.setAttribute(\"data-theme\", \"light\");\n\t\t\t}\n\t\t\t// a state change that must be a cut: with transitions live, every\n\t\t\t// component animates it on its own clock - a ragged cascade\n\t\t\tfunction cut(apply) {\n\t\t\t\tconst freeze = document.createElement(\"style\");\n\t\t\t\tfreeze.textContent = \"*, *::before, *::after { transition: none !important; }\";\n\t\t\t\tdocument.head.appendChild(freeze);\n\t\t\t\tapply();\n\t\t\t\trequestAnimationFrame(() => requestAnimationFrame(() => freeze.remove()));\n\t\t\t}\n\t\t\twindow.poomlCut = cut;\n\t\t\t// the rail's state is applied before paint too, so a collapsed rail\n\t\t\t// never flashes open on load\n\t\t\tif (localStorage.getItem(\"pooml-rail\") === \"closed\") {\n\t\t\t\tdocument.documentElement.setAttribute(\"data-rail\", \"closed\");\n\t\t\t}\n\t\t\tconst toggles = () => document.querySelectorAll(\".js-theme-toggle\");\n\t\t\tfunction syncRailButton() {\n\t\t\t\tconst closed = document.documentElement.getAttribute(\"data-rail\") === \"closed\";\n\t\t\t\tdocument.querySelectorAll(\"[data-rail-toggle]\").forEach((b) => {\n\t\t\t\t\tb.setAttribute(\"aria-expanded\", String(!closed));\n\t\t\t\t\tb.setAttribute(\"aria-label\", closed ? \"Expand navigation\" : \"Collapse navigation\");\n\t\t\t\t\tb.title = closed ? \"Expand navigation\" : \"Collapse navigation\";\n\t\t\t\t});\n\t\t\t}\n\t\t\tdocument.addEventListener(\"change\", (e) => {\n\t\t\t\tif (e.target && e.target.classList && e.target.classList.contains(\"js-theme-toggle\")) {\n\t\t\t\t\tconst theme = e.target.checked ? \"light\" : \"dark\";\n\t\t\t\t\tcut(() => {\n\t\t\t\t\t\tdocument.documentElement.setAttribute(\"data-theme\", theme);\n\t\t\t\t\t\tlocalStorage.setItem(\"pooml-theme\", theme);\n\t\t\t\t\t\ttoggles().forEach((t) => { t.checked = theme === \"light\"; });\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t});\n\t\t\tdocument.addEventListener(\"click\", (e) => {\n\t\t\t\tif (!e.target.closest || !e.target.closest(\"[data-rail-toggle]\")) return;\n\t\t\t\tconst closed = document.documentElement.getAttribute(\"data-rail\") === \"closed\";\n\t\t\t\tif (closed) document.documentElement.removeAttribute(\"data-rail\");\n\t\t\t\telse document.documentElement.setAttribute(\"data-rail\", \"closed\");\n\t\t\t\tlocalStorage.setItem(\"pooml-rail\", closed ? \"open\" : \"closed\");\n\t\t\t\tsyncRailButton();\n\t\t\t\twindow.dispatchEvent(new Event(\"resize\")); // charts and editors re-measure\n\t\t\t});\n\t\t\t// a server-folded query (metrics explorer): the line opens the form\n\t\t\t// again. Editors mounted while hidden re-measure on resize.\n\t\t\tfunction unfold(bar) {\n\t\t\t\tbar.classList.remove(\"on\");\n\t\t\t\tconst form = bar.nextElementSibling;\n\t\t\t\tif (form) form.classList.remove(\"folded\");\n\t\t\t\twindow.dispatchEvent(new Event(\"resize\"));\n\t\t\t\tconst editor = form && form.querySelector(\".cm-content, input:not([type=hidden])\");\n\t\t\t\tif (editor) editor.focus();\n\t\t\t}\n\t\t\tdocument.addEventListener(\"click\", (e) => {\n\t\t\t\tconst bar = e.target.closest && e.target.closest(\"[data-unfold]\");\n\t\t\t\tif (bar) unfold(bar);\n\t\t\t});\n\t\t\tdocument.addEventListener(\"keydown\", (e) => {\n\t\t\t\tif ((e.key !== \"e\" && e.key !== \"E\") || e.metaKey || e.ctrlKey || e.altKey) return;\n\t\t\t\tif (e.target.closest(\"input, textarea, select, [contenteditable]\")) return;\n\t\t\t\tconst bar = document.querySelector(\"[data-unfold].on\");\n\t\t\t\tif (bar) { e.preventDefault(); unfold(bar); }\n\t\t\t});\n\t\t\t// restoring the toggle is not a user action: no icon spin on every load\n\t\t\tdocument.addEventListener(\"DOMContentLoaded\", () => {\n\t\t\t\tif (localStorage.getItem(\"pooml-theme\") === \"light\") cut(() => { toggles().forEach((t) => { t.checked = true; }); });\n\t\t\t\tsyncRailButton();\n\t\t\t});\n\t\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -377,20 +684,20 @@ func timeScript() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<script nonce=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "<script nonce=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var14 string
-		templ_7745c5c3_Var14, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.GetNonce(ctx)).Resolve(ctx)
+		var templ_7745c5c3_Var25 string
+		templ_7745c5c3_Var25, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.GetNonce(ctx)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 286, Col: 36}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 540, Col: 36}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var14)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var25)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\">\n\t\t(() => {\n\t\t\tconst p = (n, w = 2) => String(n).padStart(w, \"0\");\n\t\t\tconst zoneFmt = new Intl.DateTimeFormat(undefined, { timeZoneName: \"short\" });\n\t\t\tfunction fmt(ms, withMs = true) {\n\t\t\t\tconst t = new Date(Number(ms));\n\t\t\t\tconst s = t.getFullYear() + \"-\" + p(t.getMonth() + 1) + \"-\" + p(t.getDate())\n\t\t\t\t\t+ \" \" + p(t.getHours()) + \":\" + p(t.getMinutes()) + \":\" + p(t.getSeconds());\n\t\t\t\treturn withMs ? s + \".\" + p(t.getMilliseconds(), 3) : s;\n\t\t\t}\n\t\t\t// per timestamp, not per page: DST gives one window two zone names\n\t\t\tfunction tip(ms) {\n\t\t\t\tconst z = zoneFmt.formatToParts(new Date(Number(ms))).find((x) => x.type === \"timeZoneName\");\n\t\t\t\treturn fmt(ms) + (z ? \" \" + z.value : \"\");\n\t\t\t}\n\t\t\tfunction apply(root = document) {\n\t\t\t\troot.querySelectorAll(\"[data-ts]:not([data-ts-done])\").forEach((el) => {\n\t\t\t\t\tel.dataset.tsDone = \"1\";\n\t\t\t\t\tel.textContent = fmt(el.dataset.ts);\n\t\t\t\t\tel.title = tip(el.dataset.ts);\n\t\t\t\t});\n\t\t\t}\n\t\t\twindow.poomlTime = { fmt, tip, apply };\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "\">\n\t\t(() => {\n\t\t\tconst p = (n, w = 2) => String(n).padStart(w, \"0\");\n\t\t\tconst zoneFmt = new Intl.DateTimeFormat(undefined, { timeZoneName: \"short\" });\n\t\t\tfunction fmt(ms, withMs = true) {\n\t\t\t\tconst t = new Date(Number(ms));\n\t\t\t\tconst s = t.getFullYear() + \"-\" + p(t.getMonth() + 1) + \"-\" + p(t.getDate())\n\t\t\t\t\t+ \" \" + p(t.getHours()) + \":\" + p(t.getMinutes()) + \":\" + p(t.getSeconds());\n\t\t\t\treturn withMs ? s + \".\" + p(t.getMilliseconds(), 3) : s;\n\t\t\t}\n\t\t\t// per timestamp, not per page: DST gives one window two zone names\n\t\t\tfunction tip(ms) {\n\t\t\t\tconst z = zoneFmt.formatToParts(new Date(Number(ms))).find((x) => x.type === \"timeZoneName\");\n\t\t\t\treturn fmt(ms) + (z ? \" \" + z.value : \"\");\n\t\t\t}\n\t\t\tfunction apply(root = document) {\n\t\t\t\troot.querySelectorAll(\"[data-ts]:not([data-ts-done])\").forEach((el) => {\n\t\t\t\t\tel.dataset.tsDone = \"1\";\n\t\t\t\t\tel.textContent = fmt(el.dataset.ts);\n\t\t\t\t\tel.title = tip(el.dataset.ts);\n\t\t\t\t});\n\t\t\t}\n\t\t\t// a chart tick: the same 24h clock, cut to what an axis has room\n\t\t\t// for. The date joins once the span passes a day.\n\t\t\tfunction axis(ms, spanMs) {\n\t\t\t\tconst t = new Date(Number(ms));\n\t\t\t\tconst hm = p(t.getHours()) + \":\" + p(t.getMinutes());\n\t\t\t\treturn spanMs > 86400000 ? p(t.getMonth() + 1) + \"-\" + p(t.getDate()) + \" \" + hm : hm;\n\t\t\t}\n\t\t\twindow.poomlTime = { fmt, tip, apply, axis };\n\t\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -415,7 +722,7 @@ func menuLink(href string, label string, active bool) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<li>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "<li>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -423,38 +730,38 @@ func menuLink(href string, label string, active bool) templ.Component {
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var16 string
-			templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(href)).ResolveURL(ctx)
+			var templ_7745c5c3_Var27 string
+			templ_7745c5c3_Var27, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(href)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 314, Col: 34}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 575, Col: 34}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" class=\"")
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var27)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var17 = []any{templ.KV("menu-active", active)}
-			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var17...)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "\" class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var18 string
-			templ_7745c5c3_Var18, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var17).String()).Resolve(ctx)
+			var templ_7745c5c3_Var28 = []any{templ.KV("menu-active", active)}
+			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var28...)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var29 string
+			templ_7745c5c3_Var29, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var28).String()).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 1, Col: 0}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var18)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var29)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -468,106 +775,22 @@ func menuLink(href string, label string, active bool) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, ">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, ">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var19 string
-		templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(label)
+		var templ_7745c5c3_Var30 string
+		templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 314, Col: 86}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 575, Col: 86}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</a></li>")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		return nil
-	})
-}
-
-func navLink(href string, label string, active bool) templ.Component {
-	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
-			return templ_7745c5c3_CtxErr
-		}
-		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-		if !templ_7745c5c3_IsBuffer {
-			defer func() {
-				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-				if templ_7745c5c3_Err == nil {
-					templ_7745c5c3_Err = templ_7745c5c3_BufErr
-				}
-			}()
-		}
-		ctx = templ.InitializeContext(ctx)
-		ctx = templ.ClearChildren(ctx)
-		if active {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<a href=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var21 string
-			templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(href)).ResolveURL(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 319, Col: 31}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "\" class=\"tab tab-active text-base font-semibold\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var22 string
-			templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(label)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 319, Col: 88}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</a>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<a href=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var23 string
-			templ_7745c5c3_Var23, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(href)).ResolveURL(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 321, Col: 31}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var23)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" class=\"tab text-base\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var24 string
-			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(label)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/templates/layout.templ`, Line: 321, Col: 63}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</a>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "</a></li>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
 		}
 		return nil
 	})

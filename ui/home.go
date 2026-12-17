@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/n0rdy/pooml/common"
@@ -245,4 +246,49 @@ func (ur *Router) homeFragmentError(w http.ResponseWriter, req *http.Request, er
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK) // htmx swaps 200s; the fragment retries in 30s anyway
 	_, _ = w.Write([]byte(`<p class="text-sm opacity-60 italic">That didn't load. Trying again shortly.</p>`))
+}
+
+// railCache keeps the rail's service list for a few seconds: it rides on
+// every full page, and a GROUP BY per navigation would be paid for nothing.
+type railCache struct {
+	mu   sync.Mutex
+	at   time.Time
+	rows []templates.RailServiceRow
+}
+
+const railTTL = 15 * time.Second
+
+// railServices: every service seen in 7 days with its error count for the
+// last 24 hours, erroring ones first. A failed refresh keeps the old list.
+func (ur *Router) railServices(ctx context.Context) []templates.RailServiceRow {
+	ur.rail.mu.Lock()
+	defer ur.rail.mu.Unlock()
+	if !ur.rail.at.IsZero() && time.Since(ur.rail.at) < railTTL {
+		return ur.rail.rows
+	}
+	ur.rail.at = time.Now()
+	ctx, cancel := context.WithTimeout(ctx, homeQueryTimeout)
+	defer cancel()
+	now := time.Now().UnixMilli()
+	rows, err := ur.Pools.LogsRead.QueryContext(ctx,
+		`SELECT service, SUM(CASE WHEN level >= ? AND timestamp > ? THEN 1 ELSE 0 END) AS errs, MAX(timestamp)
+		 FROM logs WHERE timestamp > ? GROUP BY service ORDER BY errs DESC, 3 DESC LIMIT 12`,
+		common.LevelError, now-24*60*60*1000, now-7*24*60*60*1000)
+	if err != nil {
+		log.Warn().Err(err).Msg("rail services")
+		return ur.rail.rows
+	}
+	defer rows.Close()
+	var out []templates.RailServiceRow
+	for rows.Next() {
+		var r templates.RailServiceRow
+		var last int64
+		if err := rows.Scan(&r.Service, &r.Errors, &last); err != nil {
+			log.Warn().Err(err).Msg("rail services")
+			return ur.rail.rows
+		}
+		out = append(out, r)
+	}
+	ur.rail.rows = out
+	return out
 }

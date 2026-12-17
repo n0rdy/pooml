@@ -2,6 +2,7 @@ package templates
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/n0rdy/pooml/services"
 )
@@ -46,30 +47,51 @@ type QuerySnippet struct {
 	DSL string
 }
 
+// folded: the page opens with the query folded to one line, the landing
+// page included. An error keeps the form up: that is where it gets fixed.
+func (v MetricsExplorerView) folded() bool {
+	return v.Shaped.Kind != "error"
+}
+
+// summary: the quick query when there is one (it is what was typed), else the SQL.
+func (v MetricsExplorerView) summary() string {
+	switch {
+	case v.DSL != "":
+		return v.DSL
+	case strings.TrimSpace(v.Query) != "":
+		return oneLine(v.Query)
+	}
+	return "No query yet. Pick a metric below, or write one."
+}
+
 templ MetricsExplorerPage(v MetricsExplorerView, csrfToken string) {
 	@Shell("metrics · pooml", "metrics", csrfToken) {
-		<div class="max-w-6xl mx-auto flex flex-col gap-4">
+		<div class={ pageWide, "flex flex-col gap-4" }>
 			<div class="card bg-base-100">
-				<div class="card-body py-4 gap-2">
-					<form method="get" action="/metrics-explorer" class="flex flex-col gap-2">
+				<div class="card-body">
+					<button type="button" class={ "sql-summary any", templ.KV("on", v.folded()) } data-unfold aria-label="Edit the query" title="Edit the query (E)">
+						<code>{ v.summary() }</code>
+						<span>Edit query</span>
+					</button>
+					<form method="get" action="/metrics-explorer" class={ "flex flex-col gap-2", templ.KV("folded", v.folded()) }>
 						@QuickQueryBlock(v.DSL, true)
 						<span class="flex items-center justify-between">
-							<span class="text-sm opacity-80">SQL over <code class="font-mono">metrics</code> <span class="opacity-60">- the quick query compiles here, edit it and it's yours</span></span>
-							<span class="text-sm opacity-60 flex items-center gap-3">
+							<span class="text-sm"><span class="text-ink-soft">SQL over <code class="font-mono">metrics</code></span> <span class="text-ink-muted">- the quick query compiles here, edit it and it's yours</span></span>
+							<span class="text-sm text-ink-muted flex items-center gap-3">
 								<button type="button" class="fmt-sql link link-primary" title="Format the SQL (Cmd/Ctrl+Shift+F)">format</button>
 								Cmd/Ctrl+Enter runs
 							</span>
 						</span>
 						<textarea name="q" class="hidden">{ v.Query }</textarea>
 						<div
-							class="sql-editor-host border-2 border-base-content/20 rounded-field bg-base-100 overflow-hidden transition-colors"
+							class="sql-editor-host border border-base-content/20 rounded-field bg-base-100 overflow-hidden transition-colors"
 							style={ sqlEditorReserve(v.Query) }
 							data-placeholder="SELECT name, service, value, timestamp FROM metrics ORDER BY timestamp DESC LIMIT 100"
 						></div>
 						<input type="hidden" name="view" value={ v.FormView }/>
 						if len(v.Snippets) > 0 {
 							<div class="flex items-center gap-1.5 flex-wrap">
-								<span class="text-sm opacity-60">examples:</span>
+								<span class="text-sm text-ink-muted">examples:</span>
 								for _, s := range v.Snippets {
 									<button
 										type="button"
@@ -93,8 +115,8 @@ templ MetricsExplorerPage(v MetricsExplorerView, csrfToken string) {
 			}
 			if len(v.Catalog) > 0 {
 				<div class="card bg-base-100">
-					<div class="card-body py-3 gap-2">
-						<span class="text-sm opacity-70">{ strconv.Itoa(len(v.Catalog)) } metrics - click one to chart it (the verb follows its type: counters get increase, gauges get avg)</span>
+					<div class="card-body">
+						<span class="text-sm text-ink-muted">{ countOf(int64(len(v.Catalog)), "metric") } - click one to chart it (the verb follows its type: counters get increase, gauges get avg)</span>
 						<div class="overflow-x-auto max-h-[70vh]">
 							<table class="table table-sm">
 								<thead>
@@ -115,7 +137,7 @@ templ MetricsExplorerPage(v MetricsExplorerView, csrfToken string) {
 												}
 											</td>
 											<td class="font-mono">{ c.Service }</td>
-											<td class="opacity-70"><span data-reltime={ msString(c.LastSeenMs) }>{ utcTime(c.LastSeenMs) }</span></td>
+											<td class="text-ink-muted"><span data-reltime={ msString(c.LastSeenMs) }>{ utcTime(c.LastSeenMs) }</span></td>
 										</tr>
 									}
 								</tbody>
@@ -129,12 +151,12 @@ templ MetricsExplorerPage(v MetricsExplorerView, csrfToken string) {
 					<div role="alert" class="alert alert-error text-sm">{ v.Shaped.ErrMsg }</div>
 				case "empty":
 					<div class="card bg-base-100">
-						<div class="card-body py-4">
+						<div class="card-body">
 							if v.HasAnyMetrics {
-								<p class="text-sm opacity-60 italic">No rows matched this query. Loosen the WHERE, widen the time range.</p>
+								<p class="text-sm text-ink-muted italic">No rows matched this query. Loosen the WHERE, widen the time range.</p>
 							} else {
-								<p class="text-sm opacity-70">Nothing in <code class="font-mono">metrics</code> yet. Two ways in, equally good:</p>
-								<ul class="text-sm opacity-70 list-disc ml-5 flex flex-col gap-1 mt-1">
+								<p class="text-sm text-ink-muted">Nothing in <code class="font-mono">metrics</code> yet. Two ways in, equally good:</p>
+								<ul class="text-sm text-ink-muted list-disc ml-5 flex flex-col gap-1 mt-1">
 									<li><b>Pull</b>: add a Prometheus scrape target in <a href="/settings" class="link link-primary">Settings</a>.</li>
 									<li><b>Push</b>: send OTLP/HTTP to <code class="font-mono">POST /api/v1/otlp/v1/metrics</code> with an <code class="font-mono">X-API-Key</code> header.</li>
 								</ul>
@@ -143,11 +165,11 @@ templ MetricsExplorerPage(v MetricsExplorerView, csrfToken string) {
 					</div>
 				default:
 					<div class="card bg-base-100">
-						<div class="card-body py-3 gap-2">
+						<div class="card-body">
 							// the view switcher lives with the result it controls:
 							// "I want this as a table" happens while looking at the chart
 							<div class="flex items-center gap-3 flex-wrap">
-								<span class="text-sm opacity-60 whitespace-nowrap">{ strconv.Itoa(len(v.Shaped.Rows)) } rows</span>
+								<span class="text-sm text-ink-muted whitespace-nowrap">{ countOf(int64(len(v.Shaped.Rows)), "row") }</span>
 								<div class="join">
 									@viewSegment(v, "auto", autoViewLabel(v))
 									@viewSegment(v, "line", "line")
@@ -155,7 +177,7 @@ templ MetricsExplorerPage(v MetricsExplorerView, csrfToken string) {
 									@viewSegment(v, "stat", "stat")
 									@viewSegment(v, "table", "table")
 								</div>
-								<span class="ml-auto flex gap-3 text-sm opacity-60">
+								<span class="ml-auto flex gap-3 text-sm text-ink-muted">
 									<a href={ templ.SafeURL(metricsExportURL(v.Query, "csv")) } class="link">CSV</a>
 									<a href={ templ.SafeURL(metricsExportURL(v.Query, "json")) } class="link">JSON</a>
 								</span>
@@ -166,7 +188,7 @@ templ MetricsExplorerPage(v MetricsExplorerView, csrfToken string) {
 								</div>
 								@templ.JSONScript("chart-data-"+v.Shaped.ChartID, v.Shaped.Chart)
 								<details class="mt-1">
-									<summary class="cursor-pointer text-sm opacity-60">rows ({ strconv.Itoa(len(v.Shaped.Rows)) })</summary>
+									<summary class="cursor-pointer text-sm text-ink-muted">rows ({ strconv.Itoa(len(v.Shaped.Rows)) })</summary>
 									@shapedTable(v.Shaped, "max-h-72")
 								</details>
 							} else {
@@ -193,7 +215,7 @@ templ MetricsExplorerPage(v MetricsExplorerView, csrfToken string) {
 templ viewSegment(v MetricsExplorerView, view string, label string) {
 	<a
 		href={ templ.SafeURL(metricsViewURL(v.Query, v.DSL, view)) }
-		class={ "join-item btn btn-sm", templ.KV("btn-primary", v.View == view) }
+		class={ "join-item btn btn-sm", templ.KV("seg-selected", v.View == view) }
 	>{ label }</a>
 }
 
@@ -201,9 +223,9 @@ templ viewSegment(v MetricsExplorerView, view string, label string) {
 // retyping: explorer = iterate, dashboards = keep.
 templ saveAsPanel(v MetricsExplorerView, csrfToken string) {
 	<div class="card bg-base-100">
-		<div class="card-body py-3">
+		<div class="card-body">
 			if len(v.Dashboards) == 0 {
-				<p class="text-sm opacity-60">
+				<p class="text-sm text-ink-muted">
 					Like this view? <a href="/dashboards" class="link link-primary">Create a metrics dashboard</a> and you can save queries as panels.
 				</p>
 			} else {
@@ -212,20 +234,20 @@ templ saveAsPanel(v MetricsExplorerView, csrfToken string) {
 					<input type="hidden" name="query" value={ v.Query }/>
 					<input type="hidden" name="dsl" value={ v.DSL }/>
 					<input type="hidden" name="chart_type" value={ v.View }/>
-					<span class="text-sm opacity-60 self-center mr-1">Keep this view:</span>
+					<span class="text-sm text-ink-muted self-center mr-1">Keep this view:</span>
 					<label class="flex flex-col gap-1">
-						<span class="text-sm opacity-80">Panel title</span>
+						<span class="text-caption font-medium text-ink-soft">Panel title</span>
 						<input type="text" name="title" class="input input-bordered input-sm w-48" maxlength="100" required/>
 					</label>
 					<label class="flex flex-col gap-1">
-						<span class="text-sm opacity-80">Dashboard</span>
+						<span class="text-caption font-medium text-ink-soft">Dashboard</span>
 						<select name="dashboard_id" class="select select-bordered select-sm">
 							for _, d := range v.Dashboards {
 								<option value={ strconv.FormatInt(d.ID, 10) }>{ d.Name }</option>
 							}
 						</select>
 					</label>
-					<button type="submit" class="btn btn-ghost btn-sm">Save as panel</button>
+					<button type="submit" class="btn btn-sm">Save as panel</button>
 				</form>
 			}
 		</div>

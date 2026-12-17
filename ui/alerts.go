@@ -30,6 +30,11 @@ func (ur *Router) alertsPage(w http.ResponseWriter, req *http.Request) {
 }
 
 func (ur *Router) renderAlerts(w http.ResponseWriter, req *http.Request, errMsg string) {
+	ur.renderAlertsDraft(w, req, errMsg, nil)
+}
+
+// draft non-nil refills the create form with what was typed (a refused create).
+func (ur *Router) renderAlertsDraft(w http.ResponseWriter, req *http.Request, errMsg string, draft *services.Alert) {
 	alerts, err := ur.Alerts.List(req.Context())
 	if err != nil {
 		log.Error().Err(err).Msg("list alerts")
@@ -37,7 +42,7 @@ func (ur *Router) renderAlerts(w http.ResponseWriter, req *http.Request, errMsg 
 		return
 	}
 	po, cf := ur.channelStates(req)
-	v := templates.AlertsView{Alerts: alerts, ErrMsg: errMsg, PushoverConfigured: po, CampfireConfigured: cf, WarRoomAvailable: ur.PublicURL != ""}
+	v := templates.AlertsView{Alerts: alerts, ErrMsg: errMsg, Draft: draft, PushoverConfigured: po, CampfireConfigured: cf, WarRoomAvailable: ur.PublicURL != ""}
 	status := http.StatusOK
 	if errMsg != "" {
 		status = http.StatusBadRequest
@@ -100,15 +105,16 @@ func (ur *Router) channelConfigured(req *http.Request, targetRaw string) bool {
 
 func (ur *Router) createAlert(w http.ResponseWriter, req *http.Request) {
 	a, err := alertFromForm(req)
-	if err == nil && !ur.channelConfigured(req, a.Target) {
-		ur.renderAlerts(w, req, "Configure the chosen notification channel in Settings before creating alerts.")
-		return
-	}
-	if err == nil {
-		err = ur.Alerts.Create(req.Context(), a)
-	}
 	if err != nil {
 		ur.renderAlerts(w, req, err.Error())
+		return
+	}
+	if !ur.channelConfigured(req, a.Target) {
+		ur.renderAlertsDraft(w, req, "Configure the chosen notification channel in Settings before creating alerts.", &a)
+		return
+	}
+	if err := ur.Alerts.Create(req.Context(), a); err != nil {
+		ur.renderAlertsDraft(w, req, err.Error(), &a)
 		return
 	}
 	http.Redirect(w, req, "/alerts", http.StatusSeeOther)

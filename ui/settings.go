@@ -138,7 +138,7 @@ func (ur *Router) updateRetentionSettings(w http.ResponseWriter, req *http.Reque
 	ctx := req.Context()
 	render := func(logs, metrics, firings int, msg string, ok bool) {
 		ur.render(w, req, http.StatusOK,
-			templates.RetentionSection(logs, metrics, firings, msg, ok, nosurf.Token(req)))
+			templates.RetentionSection(logs, metrics, firings, msg, ok, "", nosurf.Token(req)))
 	}
 	curLogs, curMetrics, curFirings := ur.retentionDays(ctx)
 
@@ -154,6 +154,8 @@ func (ur *Router) updateRetentionSettings(w http.ResponseWriter, req *http.Reque
 		{"metrics_days", services.SettingRetentionMetricsDays},
 		{"alert_firings_days", services.SettingRetentionFiringsDays},
 	}
+	labels := []string{"logs", "metrics", "alert history"}
+	current := []int{curLogs, curMetrics, curFirings}
 	values := make([]int, len(fields))
 	for i, f := range fields {
 		n, err := strconv.Atoi(strings.TrimSpace(req.PostFormValue(f.form)))
@@ -165,6 +167,23 @@ func (ur *Router) updateRetentionSettings(w http.ResponseWriter, req *http.Reque
 		}
 		values[i] = n
 	}
+	// a shorter window deletes data at the next sweep: a typo ("3" for "30")
+	// must not cost 27 days, so shrinking takes a second, explicit submit
+	if req.PostFormValue("confirm_shrink") == "" {
+		var shrunk []string
+		for i := range fields {
+			if values[i] < current[i] {
+				shrunk = append(shrunk, fmt.Sprintf("%s from %d to %d days", labels[i], current[i], values[i]))
+			}
+		}
+		if len(shrunk) > 0 {
+			warn := "This shortens " + strings.Join(shrunk, ", ") +
+				". Older data is deleted at the next hourly sweep and cannot be recovered."
+			ur.render(w, req, http.StatusOK,
+				templates.RetentionSection(values[0], values[1], values[2], "", false, warn, nosurf.Token(req)))
+			return
+		}
+	}
 	for i, f := range fields {
 		if err := ur.Settings.Set(ctx, f.key, strconv.Itoa(values[i]), false); err != nil {
 			log.Error().Err(err).Str("key", f.key).Msg("save retention setting")
@@ -175,40 +194,61 @@ func (ur *Router) updateRetentionSettings(w http.ResponseWriter, req *http.Reque
 	render(values[0], values[1], values[2], "Saved. The next hourly sweep uses these values.", true)
 }
 
-// savePushover stores credentials; blank fields keep existing values so a
-// saved form never wipes a configured secret.
-func (ur *Router) savePushover(w http.ResponseWriter, req *http.Request) {
-	if err := req.ParseForm(); err == nil {
-		ctx := req.Context()
-		if v := strings.TrimSpace(req.PostFormValue("app_token")); v != "" {
-			if err := ur.Settings.Set(ctx, services.SettingPushoverAppToken, v, true); err != nil {
-				log.Error().Err(err).Msg("save pushover token")
-			}
-		}
-		if v := strings.TrimSpace(req.PostFormValue("user_key")); v != "" {
-			if err := ur.Settings.Set(ctx, services.SettingPushoverUserKey, v, true); err != nil {
-				log.Error().Err(err).Msg("save pushover user")
-			}
-		}
+// saveSecrets stores each non-blank field (blank keeps the existing value, so
+// a saved form never wipes a configured secret) and says what happened.
+func (ur *Router) saveSecrets(req *http.Request, fields []secretField) (msg string, ok bool) {
+	if err := req.ParseForm(); err != nil {
+		return "That didn't come through right. Try again.", false
 	}
-	http.Redirect(w, req, "/settings", http.StatusSeeOther)
+	saved := 0
+	for _, f := range fields {
+		v := strings.TrimSpace(req.PostFormValue(f.form))
+		if v == "" {
+			continue
+		}
+		if err := ur.Settings.Set(req.Context(), f.key, v, f.encrypted); err != nil {
+			log.Error().Err(err).Str("key", f.key).Msg("save channel setting")
+			return "Saving failed - check the logs.", false
+		}
+		saved++
+	}
+	if saved == 0 {
+		return "Nothing to save. Blank fields keep their current values.", true
+	}
+	return "Saved.", true
+}
+
+type secretField struct {
+	form, key string
+	encrypted bool
+}
+
+func (ur *Router) savePushover(w http.ResponseWriter, req *http.Request) {
+	msg, ok := ur.saveSecrets(req, []secretField{
+		{"app_token", services.SettingPushoverAppToken, true},
+		{"user_key", services.SettingPushoverUserKey, true},
+	})
+	if req.Header.Get("HX-Request") != "true" {
+		http.Redirect(w, req, "/settings", http.StatusSeeOther)
+		return
+	}
+	ctx := req.Context()
+	configured := ur.Settings.IsSet(ctx, services.SettingPushoverAppToken) && ur.Settings.IsSet(ctx, services.SettingPushoverUserKey)
+	ur.render(w, req, http.StatusOK, templates.PushoverSection(configured, msg, ok, nosurf.Token(req)))
 }
 
 func (ur *Router) saveCampfire(w http.ResponseWriter, req *http.Request) {
-	if err := req.ParseForm(); err == nil {
-		ctx := req.Context()
-		if v := strings.TrimSpace(req.PostFormValue("base_url")); v != "" {
-			if err := ur.Settings.Set(ctx, services.SettingCampfireBaseURL, v, false); err != nil {
-				log.Error().Err(err).Msg("save campfire url")
-			}
-		}
-		if v := strings.TrimSpace(req.PostFormValue("bot_key")); v != "" {
-			if err := ur.Settings.Set(ctx, services.SettingCampfireBotKey, v, true); err != nil {
-				log.Error().Err(err).Msg("save campfire key")
-			}
-		}
+	msg, ok := ur.saveSecrets(req, []secretField{
+		{"base_url", services.SettingCampfireBaseURL, false},
+		{"bot_key", services.SettingCampfireBotKey, true},
+	})
+	if req.Header.Get("HX-Request") != "true" {
+		http.Redirect(w, req, "/settings", http.StatusSeeOther)
+		return
 	}
-	http.Redirect(w, req, "/settings", http.StatusSeeOther)
+	ctx := req.Context()
+	base, _ := ur.Settings.Get(ctx, services.SettingCampfireBaseURL)
+	ur.render(w, req, http.StatusOK, templates.CampfireSection(base, ur.Settings.IsSet(ctx, services.SettingCampfireBotKey), msg, ok, nosurf.Token(req)))
 }
 
 // Channel test buttons return a small inline fragment.
@@ -242,6 +282,7 @@ func (ur *Router) createScrapeTarget(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	intervalS, _ := strconv.ParseInt(req.PostFormValue("interval_s"), 10, 64)
+	draft := templates.ScrapeDraft{URL: req.PostFormValue("url"), Service: req.PostFormValue("service"), Host: req.PostFormValue("host"), IntervalS: req.PostFormValue("interval_s")}
 	t := services.ScrapeTarget{
 		Service:          req.PostFormValue("service"),
 		Host:             req.PostFormValue("host"),
@@ -262,6 +303,7 @@ func (ur *Router) createScrapeTarget(w http.ResponseWriter, req *http.Request) {
 			return
 		}
 		v.ScrapeErrMsg = err.Error()
+		v.ScrapeDraft = draft
 		ur.render(w, req, http.StatusBadRequest, templates.SettingsPage(v, nosurf.Token(req)))
 		return
 	}
@@ -274,7 +316,7 @@ func (ur *Router) renderScrapeTargetsSection(w http.ResponseWriter, req *http.Re
 		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
-	ur.render(w, req, http.StatusOK, templates.ScrapeTargetsSection(targets, "", nosurf.Token(req)))
+	ur.render(w, req, http.StatusOK, templates.ScrapeTargetsSection(targets, "", templates.ScrapeDraft{}, nosurf.Token(req)))
 }
 
 func (ur *Router) toggleScrapeTarget(w http.ResponseWriter, req *http.Request) {

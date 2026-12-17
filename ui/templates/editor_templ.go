@@ -55,7 +55,7 @@ func sqlEditorModule() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<style>\n\t\t.sql-editor-host .cm-content { font-size: 15px; }\n\t\t.sql-editor-host .cm-editor { max-height: 8rem; min-height: calc(var(--cm-reserve, 3.5rem) - 4px); }\n\t\t.sql-editor-host:focus-within {\n\t\t\toutline: 2px solid var(--color-primary);\n\t\t\toutline-offset: 2px;\n\t\t\tborder-color: var(--color-primary);\n\t\t}\n\t</style><script type=\"module\" nonce=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<style>\n\t\t.sql-editor-host .cm-content { font-size: 15px; }\n\t\t.sql-editor-host .cm-editor { max-height: 8rem; min-height: calc(var(--cm-reserve, 3.5rem) - 2px); }\n\t\t.sql-editor-host:focus-within {\n\t\t\toutline: 2px solid var(--ring);\n\t\t\toutline-offset: 2px;\n\t\t\tborder-color: var(--ring);\n\t\t}\n\t</style><script type=\"module\" nonce=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

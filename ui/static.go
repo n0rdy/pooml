@@ -1,11 +1,17 @@
 package ui
 
 import (
+	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
 	"io/fs"
 	"net/http"
+	"path"
+	"strconv"
+	"strings"
+	"sync"
 
 	"github.com/n0rdy/pooml/ui/templates"
 )
@@ -41,6 +47,49 @@ func (ur *Router) staticHandler() http.Handler {
 	files := http.StripPrefix("/static/", http.FileServer(http.FS(sub)))
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
+		if serveGzipped(w, req, sub) {
+			return
+		}
 		files.ServeHTTP(w, req)
 	})
+}
+
+var gzipTypes = map[string]string{
+	".js":  "text/javascript; charset=utf-8",
+	".css": "text/css; charset=utf-8",
+}
+
+// path -> gzipped bytes. Compressed on first request, not at startup: the
+// editor and chart code is 1.9 MB raw, and not every install sits behind a
+// compressing proxy.
+var gzipCache sync.Map
+
+func serveGzipped(w http.ResponseWriter, req *http.Request, sub fs.FS) bool {
+	name := strings.TrimPrefix(req.URL.Path, "/static/")
+	ctype, ok := gzipTypes[path.Ext(name)]
+	if !ok || !fs.ValidPath(name) || req.Header.Get("Range") != "" ||
+		!strings.Contains(req.Header.Get("Accept-Encoding"), "gzip") {
+		return false
+	}
+	w.Header().Add("Vary", "Accept-Encoding")
+	body, hit := gzipCache.Load(name)
+	if !hit {
+		raw, err := fs.ReadFile(sub, name)
+		if err != nil {
+			return false // the file server answers the 404
+		}
+		var buf bytes.Buffer
+		zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+		zw.Write(raw)
+		zw.Close()
+		body, _ = gzipCache.LoadOrStore(name, buf.Bytes())
+	}
+	b := body.([]byte)
+	w.Header().Set("Content-Type", ctype)
+	w.Header().Set("Content-Encoding", "gzip")
+	w.Header().Set("Content-Length", strconv.Itoa(len(b)))
+	if req.Method != http.MethodHead {
+		w.Write(b)
+	}
+	return true
 }

@@ -24,6 +24,7 @@ templ LoginPage(kind string, message string, csrfToken string) {
 							type="password"
 							name="secret"
 							placeholder="Your secret"
+							aria-label="Secret"
 							class="input input-bordered w-full"
 							autocomplete="current-password"
 							required
@@ -31,7 +32,7 @@ templ LoginPage(kind string, message string, csrfToken string) {
 						/>
 						<button type="submit" class="btn btn-primary w-full">Come on in</button>
 					</form>
-					<p class="mt-4 text-sm opacity-60 text-center">
+					<p class="mt-4 text-sm text-ink-muted text-center">
 						Made by <a href="https://myko.n0rdy.foo" class="link" target="_blank" rel="noopener">Myko Nordy</a>
 					</p>
 				</div>

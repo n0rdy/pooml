@@ -16,18 +16,22 @@ func legacyID(id string, legacy bool) templ.Attributes {
 }
 
 templ QuickQueryBlock(dsl string, legacy bool) {
-	<div class="quick-query flex flex-col gap-1">
+	<div class="quick-query flex flex-col gap-2">
 		<span class="flex items-center gap-2">
-			<span class="text-sm opacity-80">Quick query</span>
+			<span class="text-sm text-ink-soft">Quick query</span>
 			<span class="join">
 				<button type="button" { legacyID("dsl-mode-builder", legacy)... } class="qq-mode-builder join-item btn btn-sm">builder</button>
 				<button type="button" { legacyID("dsl-mode-text", legacy)... } class="qq-mode-text join-item btn btn-sm">text</button>
 			</span>
 		</span>
-		<div { legacyID("dsl-builder", legacy)... } class="qq-builder hidden flex-col gap-2 border-2 border-base-content/20 rounded-field bg-base-100 p-2">
-			<div class="flex items-end gap-2 flex-wrap">
+		// two rows, by what they answer: WHAT is measured (verb, metric and its
+		// filters), then HOW it is cut (per, last, by service). The expression
+		// they write sits under a rule. "+ filter" belongs to the metric, so it
+		// ends that row instead of taking one of its own.
+		<div { legacyID("dsl-builder", legacy)... } class="qq-builder flex flex-col gap-4 border border-base-content/20 rounded-field bg-base-100 p-4">
+			<div class="flex items-end gap-x-4 gap-y-3 flex-wrap">
 				<label class="flex flex-col gap-1">
-					<span class="text-sm opacity-60">verb</span>
+					<span class="text-caption font-medium text-ink-soft">verb</span>
 					<select { legacyID("b-verb", legacy)... } class="qq-verb select select-bordered select-sm">
 						<option>avg</option>
 						<option>increase</option>
@@ -40,17 +44,15 @@ templ QuickQueryBlock(dsl string, legacy bool) {
 					</select>
 				</label>
 				<label class="flex flex-col gap-1">
-					<span class="text-sm opacity-60">metric</span>
+					<span class="text-caption font-medium text-ink-soft">metric</span>
 					<input { legacyID("b-metric", legacy)... } list="metric-names-dl" class="qq-metric input input-bordered input-sm w-64" placeholder="pick or type"/>
 				</label>
-			</div>
-			<div class="flex items-end gap-2 flex-wrap">
 				<div class="qq-filters contents"></div>
-				<button type="button" class="qq-add-filter btn btn-ghost btn-sm mb-1" title="Add a key=value filter (service and host are columns, anything else matches labels)">+ filter</button>
+				<button type="button" class="qq-add-filter btn btn-sm" title="Add a key=value filter (service and host are columns, anything else matches labels)">+ filter</button>
 			</div>
-			<div class="flex items-end gap-2 flex-wrap">
+			<div class="flex items-end gap-x-4 gap-y-3 flex-wrap">
 				<label class="flex flex-col gap-1">
-					<span class="text-sm opacity-60">per</span>
+					<span class="text-caption font-medium text-ink-soft">per</span>
 					<select { legacyID("b-per", legacy)... } class="qq-per select select-bordered select-sm w-20">
 						<option value="">off</option>
 						<option>1m</option>
@@ -62,7 +64,7 @@ templ QuickQueryBlock(dsl string, legacy bool) {
 					</select>
 				</label>
 				<label class="flex flex-col gap-1">
-					<span class="text-sm opacity-60">last</span>
+					<span class="text-caption font-medium text-ink-soft">last</span>
 					<select { legacyID("b-last", legacy)... } class="qq-last select select-bordered select-sm w-22">
 						<option>15m</option>
 						<option>1h</option>
@@ -72,17 +74,17 @@ templ QuickQueryBlock(dsl string, legacy bool) {
 						<option>30d</option>
 					</select>
 				</label>
-				<label class="flex items-center gap-2 text-sm mb-1 cursor-pointer">
+				<label class="flex items-center gap-2 text-sm cursor-pointer h-8">
 					<input type="checkbox" { legacyID("b-by-service", legacy)... } class="qq-by-service checkbox checkbox-sm"/>
 					by service
 				</label>
 			</div>
-			<div class="qq-preview text-sm font-mono opacity-60"></div>
+			<div class="qq-preview text-sm font-mono text-ink-muted border-t border-base-content/10 pt-3 empty:hidden"></div>
 		</div>
 		<div
 			{ legacyID("dsl-input", legacy)... }
 			data-dsl={ dsl }
-			class="qq-dsl-input relative border-2 border-base-content/20 rounded-field bg-base-100 overflow-hidden transition-colors"
+			class="qq-dsl-input hidden relative border border-base-content/20 rounded-field bg-base-100 overflow-hidden transition-colors"
 			style="min-height: 45px"
 		><span class="qq-ph" aria-hidden="true"></span></div>
 		<div { legacyID("dsl-hint", legacy)... } class="qq-hint text-sm text-error hidden"></div>
@@ -125,9 +127,9 @@ templ QuickQueryModule() {
 		}
 		.qq-dsl-input:focus-within .qq-ph, .qq-dsl-input.qq-has-doc .qq-ph { display: none; }
 		.qq-dsl-input:focus-within {
-			outline: 2px solid var(--color-primary);
+			outline: 2px solid var(--ring);
 			outline-offset: 2px;
-			border-color: var(--color-primary);
+			border-color: var(--ring);
 		}
 	</style>
 	<script type="module" nonce={ templ.GetNonce(ctx) }>
@@ -260,7 +262,7 @@ templ QuickQueryModule() {
 			function addFilterRow(key, val) {
 				const row = document.createElement("label");
 				row.className = "flex flex-col gap-1 qq-filter";
-				row.innerHTML = '<span class="text-sm opacity-60">filter</span>' +
+				row.innerHTML = '<span class="text-sm text-ink-muted">filter</span>' +
 					'<span class="join">' +
 					'<input class="qq-fkey join-item input input-bordered input-sm w-24" placeholder="key" list="b-fkeys-dl"/>' +
 					'<input class="qq-fval join-item input input-bordered input-sm w-24" placeholder="value" list="b-fvals-dl"/>' +
@@ -365,6 +367,9 @@ templ QuickQueryModule() {
 					keymap.of([...defaultKeymap, ...historyKeymap]),
 					EditorView.updateListener.of((u) => {
 						if (!u.docChanged) return;
+						// at once, not in the debounced compile: Enter right after
+						// typing must submit this text, not the previous one
+						hidden.value = u.state.doc.toString().trim();
 						host.classList.toggle("qq-has-doc", u.state.doc.length > 0);
 						clearTimeout(compileTimer);
 						compileTimer = setTimeout(compile, 250);
@@ -401,6 +406,8 @@ templ QuickQueryModule() {
 				builder.classList.toggle("hidden", !isBuilder);
 				builder.classList.toggle("flex", isBuilder);
 				host.classList.toggle("hidden", isBuilder);
+				// the text editor may have mounted hidden (builder is the default render)
+				if (!isBuilder) view.requestMeasure();
 				// seg-selected, not btn-primary: a mode is a choice, not the page's action
 				modeBuilder.classList.toggle("seg-selected", isBuilder);
 				modeText.classList.toggle("seg-selected", !isBuilder);

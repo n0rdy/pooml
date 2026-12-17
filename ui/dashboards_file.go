@@ -325,7 +325,7 @@ func (ur *Router) renameDashboard(w http.ResponseWriter, req *http.Request) {
 	if err != nil {
 		// the form comes back as typed, with the reason beside the field
 		edit.Err = err.Error()
-		ur.renderDashboardWith(w, req, "", &edit, http.StatusBadRequest)
+		ur.renderDashboardWith(w, req, "", &edit, nil, http.StatusBadRequest)
 		return
 	}
 	http.Redirect(w, req, fmt.Sprintf("/dashboards/%d", id), http.StatusSeeOther)

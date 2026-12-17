@@ -143,19 +143,25 @@ func sessionAuth(sessionsService *services.SessionsService) func(http.Handler) h
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			sessionCookie, err := req.Cookie("PoomlSession")
-			if err != nil {
-				http.Redirect(w, req, "/login", http.StatusFound)
-				return
-			}
-
-			sessionId := sessionCookie.Value
-			if !sessionsService.IsSessionValid(sessionId) {
-				http.Redirect(w, req, "/login", http.StatusFound)
+			if err != nil || !sessionsService.IsSessionValid(sessionCookie.Value) {
+				toLogin(w, req)
 				return
 			}
 			next.ServeHTTP(w, req)
 		})
 	}
+}
+
+// toLogin sends a signed-out caller to the login page. An HTMX fragment
+// request must not get a 3xx: fetch follows it and the login page is swapped
+// INTO the card that asked. HX-Redirect on a non-3xx moves the whole page.
+func toLogin(w http.ResponseWriter, req *http.Request) {
+	if req.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/login")
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	http.Redirect(w, req, "/login", http.StatusFound)
 }
 
 // csrfPrevention middleware to protect against CSRF attacks.

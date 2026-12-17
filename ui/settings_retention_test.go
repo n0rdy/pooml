@@ -43,9 +43,22 @@ func TestRetentionSettings(t *testing.T) {
 		}
 	}
 
-	// valid save persists and confirms
+	var stored string
+	// a shorter window deletes data, so the first submit only asks
 	status, frag := cl.htmxForm(http.MethodPut, "/settings/retention", token, url.Values{
 		"logs_days": {"7"}, "metrics_days": {"14"}, "alert_firings_days": {"21"},
+	})
+	if status != http.StatusOK || strings.Contains(frag, "Saved") ||
+		!strings.Contains(frag, "logs from 30 to 7 days") || !strings.Contains(frag, `name="confirm_shrink"`) {
+		t.Fatalf("shrink without confirm: %d, %.400s", status, frag)
+	}
+	if err := cl.pools.Meta.QueryRow("SELECT value FROM settings WHERE key = 'retention.logs_days'").Scan(&stored); err == nil {
+		t.Fatalf("unconfirmed shrink stored logs_days = %q", stored)
+	}
+
+	// confirmed: persists
+	status, frag = cl.htmxForm(http.MethodPut, "/settings/retention", token, url.Values{
+		"logs_days": {"7"}, "metrics_days": {"14"}, "alert_firings_days": {"21"}, "confirm_shrink": {"1"},
 	})
 	if status != http.StatusOK || !strings.Contains(frag, "Saved") {
 		t.Fatalf("valid save: %d, %.200s", status, frag)
@@ -53,14 +66,21 @@ func TestRetentionSettings(t *testing.T) {
 	if !strings.Contains(frag, `value="7"`) || !strings.Contains(frag, `value="14"`) {
 		t.Errorf("saved fragment doesn't echo new values: %.300s", frag)
 	}
-	var stored string
 	if err := cl.pools.Meta.QueryRow("SELECT value FROM settings WHERE key = 'retention.logs_days'").Scan(&stored); err != nil || stored != "7" {
 		t.Errorf("stored logs_days = %q, err %v; want 7", stored, err)
 	}
 
+	// a longer window deletes nothing: saved at once
+	status, frag = cl.htmxForm(http.MethodPut, "/settings/retention", token, url.Values{
+		"logs_days": {"7"}, "metrics_days": {"30"}, "alert_firings_days": {"21"},
+	})
+	if status != http.StatusOK || !strings.Contains(frag, "Saved") || strings.Contains(frag, "confirm_shrink") {
+		t.Fatalf("extend: %d, %.300s", status, frag)
+	}
+
 	// out-of-range value rejected, stored values untouched
 	status, frag = cl.htmxForm(http.MethodPut, "/settings/retention", token, url.Values{
-		"logs_days": {"0"}, "metrics_days": {"14"}, "alert_firings_days": {"21"},
+		"logs_days": {"0"}, "metrics_days": {"30"}, "alert_firings_days": {"21"},
 	})
 	if status != http.StatusOK || !strings.Contains(frag, "between 1 and 3650") {
 		t.Fatalf("invalid save: %d, %.200s", status, frag)

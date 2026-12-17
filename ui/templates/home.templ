@@ -7,22 +7,22 @@ import "strconv"
 // Chart.js - no chart dependency until M9 dashboards force one.
 templ HomePage(csrfToken string) {
 	@Shell("pooml", "home", csrfToken) {
-		<div class="max-w-5xl mx-auto flex flex-col gap-6">
+		<div class={ pageRead, "flex flex-col gap-6" }>
 			<div class="card bg-base-100">
 				<div class="card-body items-center text-center py-8">
-					<h2 class="text-xl font-bold">Something on fire?</h2>
+					<h2 class="text-title">Something on fire?</h2>
 					// two doors into the same incident: the mirrored captions carry
 					// the difference (live error stream vs time-locked correlation)
 					<div class="flex gap-x-10 gap-y-4 mt-2 flex-wrap justify-center">
 						<div class="flex flex-col items-center gap-1.5">
 							<a href={ templ.SafeURL(triageURL()) } class="btn btn-error btn-wide text-lg">Triage</a>
-							<span class="text-sm opacity-70">follow the errors as they happen</span>
+							<span class="text-sm text-ink-muted">follow the errors as they happen</span>
 						</div>
 						<div class="flex flex-col items-center gap-1.5">
 							// solid primary, not outline/soft: anything translucent sinks
 							// into the dark card, and the two doors are peers anyway
 							<a href="/war-room" class="btn btn-primary btn-wide text-lg">War Room</a>
-							<span class="text-sm opacity-70">line up metrics and logs on one timeline</span>
+							<span class="text-sm text-ink-muted">line up metrics and logs on one timeline</span>
 						</div>
 					</div>
 				</div>
@@ -32,7 +32,7 @@ templ HomePage(csrfToken string) {
 			<div class="empty:hidden" hx-get="/home/attention" hx-trigger="load, every 30s" hx-swap="innerHTML"></div>
 			<div class="grid md:grid-cols-2 gap-6">
 				<div class="card bg-base-100 md:col-span-2 min-w-0">
-					<div class="card-body py-4">
+					<div class="card-body">
 						<h3 class="card-title">Log volume - last hour</h3>
 						<div hx-get="/home/volume" hx-trigger="load, every 30s" hx-swap="innerHTML">
 							<span class="loading loading-dots loading-sm opacity-40"></span>
@@ -40,7 +40,7 @@ templ HomePage(csrfToken string) {
 					</div>
 				</div>
 				<div class="card bg-base-100 min-w-0">
-					<div class="card-body py-4">
+					<div class="card-body">
 						<h3 class="card-title">Log errors - last 24h</h3>
 						<div hx-get="/home/errors" hx-trigger="load, every 30s" hx-swap="innerHTML">
 							<span class="loading loading-dots loading-sm opacity-40"></span>
@@ -48,15 +48,15 @@ templ HomePage(csrfToken string) {
 					</div>
 				</div>
 				<div class="card bg-base-100 min-w-0">
-					<div class="card-body py-4">
-						<h3 class="card-title">Services sending logs <span class="text-sm font-normal opacity-60">(last 7 days)</span></h3>
+					<div class="card-body">
+						<h3 class="card-title">Services sending logs <span class="text-sm font-normal text-ink-muted">(last 7 days)</span></h3>
 						<div hx-get="/home/services" hx-trigger="load, every 30s" hx-swap="innerHTML">
 							<span class="loading loading-dots loading-sm opacity-40"></span>
 						</div>
 					</div>
 				</div>
 				<div class="card bg-base-100 min-w-0">
-					<div class="card-body py-4">
+					<div class="card-body">
 						<h3 class="card-title">Metrics ingest</h3>
 						<div hx-get="/home/metrics" hx-trigger="load, every 30s" hx-swap="innerHTML">
 							<span class="loading loading-dots loading-sm opacity-40"></span>
@@ -64,8 +64,8 @@ templ HomePage(csrfToken string) {
 					</div>
 				</div>
 				<div class="card bg-base-100 min-w-0">
-					<div class="card-body py-4">
-						<h3 class="card-title">Services reporting metrics <span class="text-sm font-normal opacity-60">(last 7 days)</span></h3>
+					<div class="card-body">
+						<h3 class="card-title">Services reporting metrics <span class="text-sm font-normal text-ink-muted">(last 7 days)</span></h3>
 						<div hx-get="/home/metrics-services" hx-trigger="load, every 30s" hx-swap="innerHTML">
 							<span class="loading loading-dots loading-sm opacity-40"></span>
 						</div>
@@ -79,24 +79,24 @@ templ HomePage(csrfToken string) {
 
 templ HomeVolume(v HomeVolumeView) {
 	if v.Total == 0 {
-		<p class="text-sm opacity-60 italic py-6">Not a single log in the last hour. Peaceful, or unplugged?</p>
+		<p class="text-sm text-ink-muted italic py-6">Not a single log in the last hour. Peaceful, or unplugged?</p>
 	} else {
 		<div class="flex items-end gap-1 h-24 pt-2">
 			for _, p := range v.Points {
 				<div
-					class="flex-1 bg-primary/70 rounded-t min-w-1"
+					class="flex-1 bg-accent/70 rounded-t min-w-1"
 					style={ barHeight(p.Count, v.Max) }
 					title={ barTitle(p) }
 				></div>
 			}
 		</div>
-		<p class="text-sm opacity-60 pt-1">{ strconv.FormatInt(v.Total, 10) } logs, 5-minute buckets</p>
+		<p class="text-sm text-ink-muted pt-1">{ countOf(v.Total, "log") }, 5-minute buckets</p>
 	}
 }
 
 templ HomeErrors(rows []HomeErrorRow) {
 	if len(rows) == 0 {
-		<p class="text-sm opacity-60 italic py-2">Zero errors in 24 hours. Either excellent, or nobody's home.</p>
+		<p class="text-sm text-ink-muted italic py-2">Zero errors in 24 hours. Either excellent, or nobody's home.</p>
 	} else {
 		<ul class="flex flex-col gap-1">
 			for _, r := range rows {
@@ -113,14 +113,14 @@ templ HomeErrors(rows []HomeErrorRow) {
 
 templ HomeServices(rows []HomeServiceRow) {
 	if len(rows) == 0 {
-		<p class="text-sm opacity-60 italic py-2">No services yet. Point FluentBit at <code class="font-mono">/api/v1/ingest</code> and they'll show up here.</p>
+		<p class="text-sm text-ink-muted italic py-2">No services yet. Point FluentBit at <code class="font-mono">/api/v1/ingest</code> and they'll show up here.</p>
 	} else {
 		<ul class="flex flex-col gap-1">
 			for _, r := range rows {
 				<li>
 					<a href={ templ.SafeURL(serviceLogsURL(r.Service)) } class="flex items-center justify-between gap-2 hover:bg-base-content/5 rounded-field px-2 py-1">
 						<span class="font-mono text-sm truncate min-w-0">{ r.Service }</span>
-						<span class="text-sm opacity-60 whitespace-nowrap" data-reltime={ msString(r.LastSeenMs) }>{ utcTime(r.LastSeenMs) }</span>
+						<span class="text-sm text-ink-muted whitespace-nowrap" data-reltime={ msString(r.LastSeenMs) }>{ utcTime(r.LastSeenMs) }</span>
 					</a>
 				</li>
 			}
@@ -132,14 +132,14 @@ templ HomeServices(rows []HomeServiceRow) {
 // same row shape, links land on that service's explorer catalog.
 templ HomeMetricsServices(rows []HomeServiceRow) {
 	if len(rows) == 0 {
-		<p class="text-sm opacity-60 italic py-2">No services reporting metrics yet. Add a scrape target in <a href="/settings" class="link link-primary">Settings</a> or push OTLP.</p>
+		<p class="text-sm text-ink-muted italic py-2">No services reporting metrics yet. Add a scrape target in <a href="/settings" class="link link-primary">Settings</a> or push OTLP.</p>
 	} else {
 		<ul class="flex flex-col gap-1">
 			for _, r := range rows {
 				<li>
 					<a href={ templ.SafeURL(serviceMetricsURL(r.Service)) } class="flex items-center justify-between gap-2 hover:bg-base-content/5 rounded-field px-2 py-1">
 						<span class="font-mono text-sm truncate min-w-0">{ r.Service }</span>
-						<span class="text-sm opacity-60 whitespace-nowrap" data-reltime={ msString(r.LastSeenMs) }>{ utcTime(r.LastSeenMs) }</span>
+						<span class="text-sm text-ink-muted whitespace-nowrap" data-reltime={ msString(r.LastSeenMs) }>{ utcTime(r.LastSeenMs) }</span>
 					</a>
 				</li>
 			}
@@ -176,13 +176,13 @@ type HomeAttentionView struct {
 templ HomeAttention(v HomeAttentionView) {
 	if len(v.Writers) > 0 || len(v.Blind) > 0 || len(v.Undelivered) > 0 || v.BackupError != "" {
 		<div class="card bg-base-100">
-			<div class="card-body py-4">
+			<div class="card-body">
 				if len(v.Writers) > 0 {
 					<h3 class="card-title">Not being stored</h3>
 					for _, w := range v.Writers {
 						<div class="text-sm text-error truncate" title={ w.Error }>
 							{ w.Name }: { w.Error }
-							<span class="opacity-60">since <span data-reltime={ msString(w.SinceMs) }>{ utcTime(w.SinceMs) }</span></span>
+							<span class="text-ink-muted">since <span data-reltime={ msString(w.SinceMs) }>{ utcTime(w.SinceMs) }</span></span>
 						</div>
 					}
 				}
@@ -192,7 +192,7 @@ templ HomeAttention(v HomeAttentionView) {
 					<h3 class="card-title">
 						Backups failing
 						if v.BackupAtMs > 0 {
-							<span class="text-sm font-normal opacity-60">last try <span data-reltime={ msString(v.BackupAtMs) }>{ utcTime(v.BackupAtMs) }</span></span>
+							<span class="text-sm font-normal text-ink-muted">last try <span data-reltime={ msString(v.BackupAtMs) }>{ utcTime(v.BackupAtMs) }</span></span>
 						}
 					</h3>
 					<div class="text-sm text-error truncate" title={ v.BackupError }>
@@ -232,7 +232,7 @@ type HomeMetricsView struct {
 
 templ HomeMetrics(v HomeMetricsView) {
 	if v.LastSeenMs == 0 && len(v.FailingTargets) == 0 {
-		<p class="text-sm opacity-60 italic py-2">
+		<p class="text-sm text-ink-muted italic py-2">
 			No metrics yet. Add a scrape target in <a href="/settings" class="link link-primary">Settings</a>
 			or push OTLP to <code class="font-mono">/api/v1/otlp/v1/metrics</code>.
 		</p>
@@ -244,10 +244,10 @@ templ HomeMetrics(v HomeMetricsView) {
 				<span class="badge badge-sm badge-soft badge-error">{ strconv.Itoa(len(v.FailingTargets)) } failing</span>
 			}
 			if v.LastSeenMs > 0 {
-				<span class="opacity-70">last datapoint <span data-reltime={ msString(v.LastSeenMs) }>{ utcTime(v.LastSeenMs) }</span></span>
+				<span class="text-ink-muted">last datapoint <span data-reltime={ msString(v.LastSeenMs) }>{ utcTime(v.LastSeenMs) }</span></span>
 			}
-			<span class="opacity-70">{ strconv.FormatInt(v.Points24h, 10) } datapoints · 24h</span>
-			<a href="/metrics-explorer" class="link opacity-70 ml-auto">explore →</a>
+			<span class="text-ink-muted">{ countOf(v.Points24h, "datapoint") } · 24h</span>
+			<a href="/metrics-explorer" class="link text-ink-muted ml-auto">explore →</a>
 		</div>
 		for _, t := range v.FailingTargets {
 			<div class="text-sm text-error truncate" title={ t.Error }>

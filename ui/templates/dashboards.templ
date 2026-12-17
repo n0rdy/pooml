@@ -56,56 +56,62 @@ type NewDashboard struct {
 
 templ DashboardsListPage(dashboards []services.Dashboard, errMsg string, draft NewDashboard, csrfToken string) {
 	@Shell("dashboards · pooml", "dashboards", csrfToken) {
-		<div class="max-w-3xl mx-auto flex flex-col gap-6">
-			<div class="card bg-base-100">
-				<div class="card-body py-4 gap-3">
-					<div class="flex items-center justify-between gap-2">
-						<h2 class="card-title">Dashboards</h2>
-						<a href="/dashboards/import" class={ btnSecondary, touchTarget }>Import</a>
-					</div>
-					if len(dashboards) == 0 {
-						<p class="text-sm opacity-60 italic">
-							No dashboards yet. A dashboard shows one signal - logs or metrics - and every
-							panel in it charts one SQL query over that signal.
-						</p>
-					} else {
-						<ul class="flex flex-col gap-1">
-							for _, d := range dashboards {
-								<li>
-									<a href={ templ.SafeURL(fmt.Sprintf("/dashboards/%d", d.ID)) } class="flex items-center gap-2 hover:bg-base-content/5 rounded-field px-2 py-2">
-										<span class="font-semibold">{ d.Name }</span>
-										@dashboardTypeBadge(d.Type)
-										if d.Description != "" {
-											<span class="text-sm opacity-60 truncate min-w-0 ml-auto">{ d.Description }</span>
-										}
-									</a>
-								</li>
-							}
-						</ul>
+		<div class={ pageRead, "flex flex-col gap-6" }>
+			<div class="flex items-center justify-between gap-2">
+				<h1 class="text-title">Dashboards</h1>
+				<a href="/dashboards/import" class={ btnSecondary, touchTarget }>Import</a>
+			</div>
+			if len(dashboards) == 0 {
+				<p class="text-sm text-ink-muted italic">
+					No dashboards yet. A dashboard shows one signal - logs or metrics - and every
+					panel in it charts one SQL query over that signal.
+				</p>
+			} else {
+				// a tile per dashboard, each saying "Open": as plain rows inside
+				// the same card as the create form, they did not read as things to click
+				<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+					for _, d := range dashboards {
+						<li class="dash-tile card bg-base-100 relative">
+							<div class="card-body">
+								<a href={ templ.SafeURL(fmt.Sprintf("/dashboards/%d", d.ID)) } class="card-title after:absolute after:inset-0 after:rounded-box [overflow-wrap:anywhere]">{ d.Name }</a>
+								<p class="text-sm text-ink-muted line-clamp-2">{ dashboardSubtitle(d) }</p>
+								<span class="text-caption font-medium text-ink-soft flex items-center gap-1 mt-2">
+									Open
+									@railIcon("arrow")
+								</span>
+							</div>
+						</li>
 					}
-					<form method="post" action="/dashboards" class="flex flex-col gap-2 border-t border-base-content/10 pt-3">
+				</ul>
+			}
+			<div class="card bg-base-100">
+				<div class="card-body">
+					<h2 class="card-title">New dashboard</h2>
+					// three short rows, not one long one: squeezed onto a line, the
+					// description field stretched to fill whatever was left
+					<form method="post" action="/dashboards" class="flex flex-col gap-3 max-w-2xl">
 						<input type="hidden" name="csrf_token" value={ csrfToken }/>
 						if errMsg != "" {
 							<div role="alert" class="alert alert-error text-sm">{ errMsg }</div>
 						}
-						<div class="flex gap-2 items-end flex-wrap">
-							<label class="flex flex-col gap-1">
-								<span class="text-sm opacity-80">Name</span>
-								<input type="text" name="name" value={ draft.Name } placeholder="shop overview" class="input input-bordered input-sm" maxlength="100" required/>
+						<div class="flex gap-3 items-end flex-wrap">
+							<label class="flex flex-col gap-1 flex-1 min-w-56">
+								<span class="text-caption font-medium text-ink-soft">Name</span>
+								<input type="text" name="name" value={ draft.Name } placeholder="shop overview" class="input input-bordered input-sm w-full" maxlength="100" required/>
 							</label>
 							<label class="flex flex-col gap-1">
-								<span class="text-sm opacity-80">Shows</span>
+								<span class="text-caption font-medium text-ink-soft">Shows</span>
 								<div class="join">
 									<input class="join-item btn btn-sm" type="radio" name="type" value="metrics" aria-label="metrics" checked?={ draft.Type != "logs" }/>
 									<input class="join-item btn btn-sm" type="radio" name="type" value="logs" aria-label="logs" checked?={ draft.Type == "logs" }/>
 								</div>
 							</label>
-							<label class="flex flex-col gap-1 flex-1 min-w-40">
-								<span class="text-sm opacity-80">Description (optional)</span>
-								<input type="text" name="description" value={ draft.Description } class="input input-bordered input-sm w-full"/>
-							</label>
-							<button type="submit" class="btn btn-primary btn-sm">Create</button>
 						</div>
+						<label class="flex flex-col gap-1">
+							<span class="text-caption font-medium text-ink-soft">Description (optional)</span>
+							<input type="text" name="description" value={ draft.Description } class="input input-bordered input-sm w-full"/>
+						</label>
+						<div><button type="submit" class="btn btn-primary btn-sm">Create</button></div>
 					</form>
 				</div>
 			</div>
@@ -129,12 +135,12 @@ func (d ImportDraft) rows() string {
 // view, and an error sits right above the text it is about.
 templ DashboardImportPage(errMsg string, draft ImportDraft, importMaxBytes int64, csrfToken string) {
 	@Shell("import dashboard · pooml", "dashboards", csrfToken) {
-		<div class="max-w-3xl mx-auto flex flex-col gap-6">
+		<div class={ pageRead, "flex flex-col gap-6" }>
 			<div class="card bg-base-100">
-				<div class="card-body py-4 gap-3">
-					<a href="/dashboards" class="link link-hover text-sm opacity-80 self-start">← All dashboards</a>
+				<div class="card-body">
+					<a href="/dashboards" class="link link-hover text-sm text-ink-soft self-start md:hidden">← All dashboards</a>
 					<h2 class="card-title">Import a dashboard</h2>
-					<p class="text-sm opacity-80">
+					<p class="text-sm text-ink-soft">
 						Takes the JSON file a dashboard's Export gives you. Panels appear in the file's order.
 					</p>
 					<form
@@ -147,11 +153,11 @@ templ DashboardImportPage(errMsg string, draft ImportDraft, importMaxBytes int64
 					>
 						<input type="hidden" name="csrf_token" value={ csrfToken }/>
 						<label class="flex flex-col gap-1">
-							<span class="text-sm opacity-80">File</span>
+							<span class="text-caption font-medium text-ink-soft">File</span>
 							<input type="file" name="file" accept=".json,application/json" class="file-input file-input-bordered file-input-sm w-full"/>
 						</label>
 						<div class="flex flex-col gap-1">
-							<label for="import-json" class="text-sm opacity-80">Or paste the JSON</label>
+							<label for="import-json" class="text-sm text-ink-soft">Or paste the JSON</label>
 							if errMsg != "" {
 								<div role="alert" class="alert alert-error text-sm">{ errMsg }</div>
 							}
@@ -172,7 +178,7 @@ templ DashboardImportPage(errMsg string, draft ImportDraft, importMaxBytes int64
 						</p>
 						<div class="flex gap-2">
 							<button type="submit" class="btn btn-primary btn-sm">Import</button>
-							<a href="/dashboards" class="btn btn-ghost btn-sm">Cancel</a>
+							<a href="/dashboards" class="btn btn-sm">Cancel</a>
 						</div>
 					</form>
 				</div>
@@ -234,10 +240,10 @@ type ImportChoice struct {
 // to replace, so importing under another name is the primary action.
 templ DashboardImportChoicePage(c ImportChoice, csrfToken string) {
 	@Shell("import dashboard · pooml", "dashboards", csrfToken) {
-		<div class="max-w-3xl mx-auto flex flex-col gap-6">
+		<div class={ pageRead, "flex flex-col gap-6" }>
 			<div class="card bg-base-100">
-				<div class="card-body py-4 gap-3">
-					<a href="/dashboards/import" class="link link-hover text-sm opacity-80 self-start">← Back to import</a>
+				<div class="card-body">
+					<a href="/dashboards/import" class="link link-hover text-sm text-ink-soft self-start">← Back to import</a>
 					<h2 class="card-title">Import "{ c.File.Name }"</h2>
 					if c.Source != nil {
 						<p class="text-sm">
@@ -249,12 +255,12 @@ templ DashboardImportChoicePage(c ImportChoice, csrfToken string) {
 							<input type="hidden" name="csrf_token" value={ csrfToken }/>
 							<textarea name="json" class="hidden">{ c.Raw }</textarea>
 							<span class="text-sm font-semibold">Replace it</span>
-							<p class="text-sm opacity-80">
+							<p class="text-sm text-ink-soft">
 								It keeps its address and takes the file's name, description and { panelCount(len(c.File.Panels)) }.
 								Its current { panelCount(c.SourcePanels) } will be gone, and that can't be undone. You can
 								<a href={ templ.SafeURL(fmt.Sprintf("/dashboards/%d/export", c.Source.ID)) } class="link">download the current one first</a>.
 							</p>
-							<div><button type="submit" name="mode" value="replace" class="btn btn-error btn-sm">Replace "{ c.Source.Name }"</button></div>
+							<div><button type="submit" name="mode" value="replace" class="btn btn-error btn-sm h-auto min-h-8 py-1 text-left [overflow-wrap:anywhere]">Replace "{ c.Source.Name }"</button></div>
 						</form>
 						<form method="post" action="/dashboards/import" enctype="multipart/form-data" class="flex flex-col gap-2 rounded-box border border-base-content/15 p-3">
 							<input type="hidden" name="csrf_token" value={ csrfToken }/>
@@ -279,7 +285,7 @@ templ DashboardImportChoicePage(c ImportChoice, csrfToken string) {
 							@importNameField(c, "Name")
 							<div class="flex gap-2">
 								<button type="submit" name="mode" value="new" class="btn btn-primary btn-sm">Import</button>
-								<a href="/dashboards" class="btn btn-ghost btn-sm">Cancel</a>
+								<a href="/dashboards" class="btn btn-sm">Cancel</a>
 							</div>
 						</form>
 					}
@@ -291,7 +297,7 @@ templ DashboardImportChoicePage(c ImportChoice, csrfToken string) {
 
 templ importNameField(c ImportChoice, label string) {
 	<label class="flex flex-col gap-1">
-		<span class="text-sm opacity-80">{ label }</span>
+		<span class="text-caption font-medium text-ink-soft">{ label }</span>
 		<input
 			type="text"
 			name="name"
@@ -316,6 +322,16 @@ func panelSource(p services.Panel) string {
 	return p.Query
 }
 
+// panelReserve holds the panel body's height before its fragment arrives, so
+// cards below do not jump when it does. A chart, stream or table is 14rem,
+// a single number is short. Auto could be either: most auto panels chart.
+func panelReserve(p services.Panel) string {
+	if p.ChartType == "stat" || p.ChartType == "number" {
+		return "min-h-24"
+	}
+	return "min-h-56"
+}
+
 func panelCount(n int) string {
 	if n == 1 {
 		return "1 panel"
@@ -332,12 +348,12 @@ type DashboardEdit struct {
 // from the other actions: next to them it read as one more of the same.
 templ DashboardHeader(d services.Dashboard, edit *DashboardEdit, csrfToken string) {
 	<div id="dashboard-header" class="flex flex-col gap-1">
-		<a href="/dashboards" class="link link-hover text-sm opacity-80 self-start">← All dashboards</a>
+		<a href="/dashboards" class="link link-hover text-sm text-ink-soft self-start md:hidden">← All dashboards</a>
 		if edit != nil {
 			<form method="post" action={ templ.SafeURL(fmt.Sprintf("/dashboards/%d/rename", d.ID)) } class="flex gap-2 items-end flex-wrap">
 				<input type="hidden" name="csrf_token" value={ csrfToken }/>
 				<label class="flex flex-col gap-1">
-					<span class="text-sm opacity-80">Name</span>
+					<span class="text-caption font-medium text-ink-soft">Name</span>
 					<input
 						type="text"
 						name="name"
@@ -350,46 +366,41 @@ templ DashboardHeader(d services.Dashboard, edit *DashboardEdit, csrfToken strin
 					/>
 				</label>
 				<label class="flex flex-col gap-1 flex-1 min-w-40">
-					<span class="text-sm opacity-80">Description (optional)</span>
+					<span class="text-caption font-medium text-ink-soft">Description (optional)</span>
 					<input type="text" name="description" value={ edit.Description } class="input input-bordered input-sm w-full"/>
 				</label>
 				<button type="submit" class="btn btn-primary btn-sm">Save</button>
-				<a href={ templ.SafeURL(fmt.Sprintf("/dashboards/%d", d.ID)) } class="btn btn-ghost btn-sm">Cancel</a>
+				<a href={ templ.SafeURL(fmt.Sprintf("/dashboards/%d", d.ID)) } class="btn btn-sm">Cancel</a>
 				if edit.Err != "" {
 					<p role="alert" class="text-sm text-error basis-full">{ edit.Err }</p>
 				}
 			</form>
 		} else {
 			<div class="flex items-center justify-between gap-2 flex-wrap">
-				<div>
-					<h2 class="text-xl font-bold flex items-center gap-2">
-						{ d.Name }
-						@dashboardTypeBadge(d.Type)
-					</h2>
-					if d.Description != "" {
-						<p class="text-sm opacity-60">{ d.Description }</p>
-					}
+				<div class="min-w-0">
+					<h1 class="text-title [overflow-wrap:anywhere]">{ d.Name }</h1>
+					<p class="text-sm text-ink-muted mt-1">{ dashboardSubtitle(d) }</p>
 				</div>
 				<span class="flex gap-2 flex-wrap items-center">
 					<button
 						type="button"
-						class={ "btn btn-ghost btn-sm", touchTarget }
+						class={ "btn btn-sm", touchTarget }
 						hx-get={ fmt.Sprintf("/dashboards/%d/rename", d.ID) }
 						hx-target="#dashboard-header"
 						hx-swap="outerHTML"
 					>Rename</button>
 					<a
 						href={ templ.SafeURL(fmt.Sprintf("/dashboards/%d/export", d.ID)) }
-						class={ "btn btn-ghost btn-sm", touchTarget }
+						class={ "btn btn-sm", touchTarget }
 						title="Download as JSON: edit it, keep it, or import it on another pooml"
 					>Export</a>
 					<form method="post" action={ templ.SafeURL(fmt.Sprintf("/dashboards/%d/duplicate", d.ID)) } class="contents">
 						<input type="hidden" name="csrf_token" value={ csrfToken }/>
-						<button type="submit" class={ "btn btn-ghost btn-sm", touchTarget }>Duplicate</button>
+						<button type="submit" class={ "btn btn-sm", touchTarget }>Duplicate</button>
 					</form>
 					<span class="w-px self-stretch bg-base-content/15 mx-1" aria-hidden="true"></span>
 					<button
-						class={ "btn btn-ghost btn-sm text-error", touchTarget }
+						class={ "btn btn-sm text-error", touchTarget }
 						hx-delete={ fmt.Sprintf("/dashboards/%d", d.ID) }
 						hx-confirm={ fmt.Sprintf("Delete dashboard %q and all its panels?", d.Name) }
 					>Delete</button>
@@ -399,20 +410,32 @@ templ DashboardHeader(d services.Dashboard, edit *DashboardEdit, csrfToken strin
 	</div>
 }
 
-templ DashboardPage(d services.Dashboard, panels []services.Panel, metricNames []string, errMsg string, edit *DashboardEdit, csrfToken string) {
+// addPanelDraft is what the add-panel form opens with: a refused add comes
+// back as typed, so one SQL typo does not cost the whole query.
+func addPanelDraft(draft *services.Panel) services.Panel {
+	if draft == nil {
+		return services.Panel{Width: 1}
+	}
+	return *draft
+}
+
+templ DashboardPage(d services.Dashboard, panels []services.Panel, metricNames []string, errMsg string, edit *DashboardEdit, draft *services.Panel, csrfToken string) {
 	@Shell(d.Name+" · pooml", "dashboards", csrfToken) {
-		<div class="max-w-7xl mx-auto flex flex-col gap-4">
+		<div class={ pageWide, "flex flex-col gap-5" }>
 			@DashboardHeader(d, edit, csrfToken)
-			if errMsg != "" {
+			if errMsg != "" && draft == nil {
 				<div role="alert" class="alert alert-error text-sm">{ errMsg }</div>
 			}
 			@PanelsRegion(d.ID, d.Type, panels, csrfToken)
-			<details class="card bg-base-100">
-				<summary class="card-body py-3 cursor-pointer text-sm font-semibold">+ Add panel</summary>
-				<div class="card-body pt-0 py-4">
-					<form method="post" action={ templ.SafeURL(fmt.Sprintf("/dashboards/%d/panels", d.ID)) } class="flex flex-col gap-3">
-						@panelFormFields(services.Panel{Width: 1}, d.Type, csrfToken)
-						<div><button type="submit" class="btn btn-primary btn-sm">Add panel</button></div>
+			<details class="card bg-base-100" open?={ draft != nil }>
+				<summary class="card-body cursor-pointer text-sm font-semibold">+ Add panel</summary>
+				<div class="card-body pt-0">
+					<form method="post" action={ templ.SafeURL(fmt.Sprintf("/dashboards/%d/panels", d.ID)) } class="flex flex-col gap-4">
+						@panelFormFields(addPanelDraft(draft), d.Type, csrfToken)
+						if draft != nil && errMsg != "" {
+							<p role="alert" class="text-sm text-error break-words">{ errMsg }</p>
+						}
+						<div><button type="submit" class="btn btn-primary btn-sm" autofocus?={ draft != nil }>Add panel</button></div>
 					</form>
 				</div>
 			</details>
@@ -503,7 +526,7 @@ templ PanelsRegion(dashboardID int64, dashboardType string, panels []services.Pa
 		data-csrf={ csrfToken }
 	>
 		if len(panels) == 0 {
-			<p class="text-sm opacity-60 italic md:col-span-3">
+			<p class="text-sm text-ink-muted italic md:col-span-3">
 				Empty so far. Add a panel below - try
 				if dashboardType == "logs" {
 					<code class="font-mono">SELECT timestamp / 600000 * 600000 AS bucket, COUNT(*) FROM logs WHERE level >= 4 AND timestamp > (unixepoch() - 86400) * 1000 GROUP BY bucket ORDER BY bucket</code>
@@ -520,14 +543,14 @@ templ PanelsRegion(dashboardID int64, dashboardType string, panels []services.Pa
 
 templ PanelCard(p services.Panel, csrfToken string) {
 	<div id={ fmt.Sprintf("panel-card-%d", p.ID) } data-panel-id={ fmt.Sprint(p.ID) } class={ "panel-card card bg-base-100 min-w-0", panelWidthClass(p.Width) }>
-		<div class="card-body py-3 gap-2">
+		<div class="card-body">
 			<div class="flex items-center justify-between gap-2">
-				<h3 class="card-title text-sm truncate min-w-0" title={ panelSource(p) }>{ p.Title }</h3>
-				<span class="flex gap-1 shrink-0">
+				<h3 class="text-subhead truncate min-w-0" title={ panelSource(p) }>{ p.Title }</h3>
+				<span class="flex items-center gap-2 shrink-0">
 					@panelMoveButton(p, "earlier")
 					@panelMoveButton(p, "later")
 					<button
-						class={ "btn btn-ghost btn-sm", touchTarget }
+						class={ "btn btn-sm", touchTarget }
 						aria-label={ "Edit " + p.Title }
 						hx-get={ fmt.Sprintf("/dashboards/%d/panels/%d?edit=1", p.DashboardID, p.ID) }
 						hx-target="closest .panel-card"
@@ -548,7 +571,7 @@ templ PanelCard(p services.Panel, csrfToken string) {
 				hx-get={ fmt.Sprintf("/dashboards/%d/panels/%d", p.DashboardID, p.ID) }
 				hx-trigger="load, every 30s"
 				hx-swap="innerHTML"
-				class="min-h-24"
+				class={ "flex-1 flex flex-col", panelReserve(p) }
 			>
 				<span class="loading loading-dots loading-sm opacity-40"></span>
 			</div>
@@ -587,12 +610,12 @@ templ PanelFragment(v PanelView) {
 
 templ streamPanel(rows []LogRow) {
 	if len(rows) == 0 {
-		<p class="text-sm opacity-60 italic py-2">No matching log lines right now.</p>
+		<p class="text-sm text-ink-muted italic py-2">No matching log lines right now.</p>
 	} else {
 		<div class="stream-scroll @container overflow-y-auto overflow-x-hidden max-h-56 flex flex-col">
 			for _, r := range rows {
 				<div class={ "stream-row " + streamRowLayout } data-id={ fmt.Sprint(r.ID) }>
-					<span class="font-mono text-sm opacity-70 whitespace-nowrap" data-ts={ msString(r.Ts) }>{ utcTime(r.Ts) }</span>
+					@rowTime(r.ID, r.Ts, "font-mono text-caption text-ink-muted whitespace-nowrap")
 					<span class={ levelClass(r.Level) + " " + streamLevelWidth }>{ levelName(r.Level) }</span>
 					<span class={ streamMsgLayout } title={ r.Message }>{ r.Message }</span>
 				</div>
@@ -607,10 +630,10 @@ templ Shaped(s ShapedResult) {
 		case "error":
 			<p class="text-error text-sm break-words py-2">{ s.ErrMsg }</p>
 		case "empty":
-			<p class="text-sm opacity-60 italic py-2">No rows right now.</p>
+			<p class="text-sm text-ink-muted italic py-2">No rows right now.</p>
 		case "stat":
-			<div class="flex items-center justify-center py-6">
-				<span class="text-4xl font-bold font-mono">{ s.Stat }</span>
+			<div class="flex-1 flex items-center justify-center py-6">
+				<span class="text-stat">{ s.Stat }</span>
 			</div>
 		case "table":
 			@shapedTable(s, "max-h-56")
@@ -647,8 +670,8 @@ templ shapedTable(s ShapedResult, heightClass string) {
 
 // PanelEditCard swaps a panel card for its inline edit form.
 templ PanelEditCard(p services.Panel, dashboardType string, errMsg string, csrfToken string) {
-	<div data-panel-id={ fmt.Sprint(p.ID) } class={ "panel-card card bg-base-100 border border-primary/40 md:col-span-3" }>
-		<div class="card-body py-4 gap-3">
+	<div data-panel-id={ fmt.Sprint(p.ID) } class={ "panel-card card bg-base-100 border border-accent/40 md:col-span-3" }>
+		<div class="card-body">
 			if errMsg != "" {
 				<div role="alert" class="alert alert-error text-sm">{ errMsg }</div>
 			}
@@ -663,7 +686,7 @@ templ PanelEditCard(p services.Panel, dashboardType string, errMsg string, csrfT
 					<button type="submit" class="btn btn-primary btn-sm">Save</button>
 					<button
 						type="button"
-						class="btn btn-ghost btn-sm"
+						class="btn btn-sm"
 						hx-get={ fmt.Sprintf("/dashboards/%d/panels/%d?card=1", p.DashboardID, p.ID) }
 						hx-target="closest .panel-card"
 						hx-swap="outerHTML"
@@ -676,14 +699,14 @@ templ PanelEditCard(p services.Panel, dashboardType string, errMsg string, csrfT
 
 templ panelFormFields(p services.Panel, dashboardType string, csrfToken string) {
 	<input type="hidden" name="csrf_token" value={ csrfToken }/>
-	<div class="grid gap-3 md:grid-cols-3">
+	<div class="grid gap-4 md:grid-cols-3">
 		<label class="flex flex-col gap-1">
-			<span class="text-sm opacity-80">Title</span>
+			<span class="text-caption font-medium text-ink-soft">Title</span>
 			<input type="text" name="title" value={ p.Title } class="input input-bordered input-sm" maxlength="100" required/>
 		</label>
 		if dashboardType == "logs" {
 			<label class="flex flex-col gap-1">
-				<span class="text-sm opacity-80">Show as</span>
+				<span class="text-caption font-medium text-ink-soft">Show as</span>
 				<select name="chart_type" class="select select-bordered select-sm">
 					<option value="stream" selected?={ p.ChartType == "stream" || p.ChartType == "" }>stream - latest matching lines</option>
 					<option value="chart" selected?={ p.ChartType == "chart" }>chart - counts over time or by category</option>
@@ -692,7 +715,7 @@ templ panelFormFields(p services.Panel, dashboardType string, csrfToken string) 
 			</label>
 		} else {
 			<label class="flex flex-col gap-1">
-				<span class="text-sm opacity-80">Chart</span>
+				<span class="text-caption font-medium text-ink-soft">Chart</span>
 				<select name="chart_type" class="select select-bordered select-sm">
 					<option value="" selected?={ p.ChartType == "" }>auto-detect</option>
 					<option value="line" selected?={ p.ChartType == "line" }>line</option>
@@ -702,7 +725,7 @@ templ panelFormFields(p services.Panel, dashboardType string, csrfToken string) 
 			</label>
 		}
 		<label class="flex flex-col gap-1">
-			<span class="text-sm opacity-80">Width (of 3 columns)</span>
+			<span class="text-caption font-medium text-ink-soft">Width (of 3 columns)</span>
 			<select name="width" class="select select-bordered select-sm">
 				<option value="1" selected?={ p.Width == 1 }>1</option>
 				<option value="2" selected?={ p.Width == 2 }>2</option>
@@ -722,9 +745,9 @@ templ panelFormFields(p services.Panel, dashboardType string, csrfToken string) 
 	<div class="flex flex-col gap-1">
 		<span class="flex items-center justify-between">
 			if dashboardType == "logs" {
-				<span class="text-sm opacity-80">Query over <code class="font-mono">logs</code> (stream lists rows, chart/number want an aggregation)</span>
+				<span class="text-sm text-ink-soft">Query over <code class="font-mono">logs</code> (stream lists rows, chart/number want an aggregation)</span>
 			} else {
-				<span class="text-sm opacity-80">Query over <code class="font-mono">metrics</code> <span class="opacity-60">- the quick query compiles here, edit it and it's yours</span></span>
+				<span class="text-sm"><span class="text-ink-soft">Query over <code class="font-mono">metrics</code></span> <span class="text-ink-muted">- the quick query compiles here, edit it and it's yours</span></span>
 			}
 			if dashboardType == "logs" {
 				<button type="button" class="open-in-logs link link-primary text-sm" title="Run this query on the logs page (new tab)">open in logs ↗</button>
@@ -734,7 +757,7 @@ templ panelFormFields(p services.Panel, dashboardType string, csrfToken string) 
 		</span>
 		<textarea name="query" class="hidden">{ p.Query }</textarea>
 		<div
-			class="sql-editor-host border-2 border-base-content/20 rounded-field bg-base-100 overflow-hidden transition-colors"
+			class="sql-editor-host border border-base-content/20 rounded-field bg-base-100 overflow-hidden transition-colors"
 			style={ sqlEditorReserve(p.Query) }
 			data-placeholder={ panelPlaceholder(dashboardType) }
 		></div>
@@ -754,17 +777,50 @@ templ chartScripts() {
 	<script src="/static/vendor/chart.umd.js"></script>
 	<script nonce={ templ.GetNonce(ctx) }>
 		(() => {
-			const PALETTE = ["#3b82f6", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#14b8a6"];
-			const GRID = "rgba(128,128,128,0.15)";
-
-			function fmtLabel(ms, spanMs) {
-				const d = new Date(ms);
-				if (spanMs > 86400000) return d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-				return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+			// series colours and chart chrome are theme tokens (ui/assets/input.css):
+			// the order is validated for colour-blind separation, never cycled by hand
+			function theme() {
+				const cs = getComputedStyle(document.documentElement);
+				const v = (name) => cs.getPropertyValue(name).trim();
+				return {
+					series: [1, 2, 3, 4, 5, 6].map((i) => v("--chart-" + i)),
+					error: v("--color-error"),
+					muted: v("--ink-muted"),
+					ink: getComputedStyle(document.body).color,
+					grid: v("--chart-grid"),
+					tip: v("--chart-tip"),
+					font: getComputedStyle(document.body).fontFamily,
+				};
 			}
+			// a dataset may name its colour: "error" for a series that MEANS
+			// failure, "chart-N" to skip a slot (tan beside error red is one
+			// colour to a red-green colour-blind reader)
+			function seriesColor(t, d, i) {
+				if (d.color === "error") return t.error;
+				const slot = /^chart-([1-6])$/.exec(d.color || "");
+				if (slot) return t.series[slot[1] - 1];
+				return d.color || t.series[i % t.series.length];
+			}
+			// the hovered moment, as a line through every series
+			const crosshair = {
+				id: "crosshair",
+				afterDatasetsDraw(c) {
+					const active = c.tooltip && c.tooltip.getActiveElements ? c.tooltip.getActiveElements() : [];
+					if (!active.length || c.config.type !== "line") return;
+					const x = active[0].element.x, g = c.ctx;
+					g.save();
+					g.strokeStyle = c.options.plugins.crosshair.color;
+					g.lineWidth = 1;
+					g.beginPath();
+					g.moveTo(x, c.chartArea.top);
+					g.lineTo(x, c.chartArea.bottom);
+					g.stroke();
+					g.restore();
+				},
+			};
 
 			function renderAll(force) {
-				const fg = getComputedStyle(document.body).color;
+				const t = theme();
 				document.querySelectorAll("canvas[data-chart]").forEach((c) => {
 					const existing = Chart.getChart(c);
 					if (existing) {
@@ -775,31 +831,69 @@ templ chartScripts() {
 					if (!dataEl) return;
 					const cfg = JSON.parse(dataEl.textContent);
 					let labels = cfg.labels || [];
-					if (cfg.labelsMs) {
-						const span = cfg.labelsMs.length > 1 ? Math.abs(cfg.labelsMs[cfg.labelsMs.length - 1] - cfg.labelsMs[0]) : 0;
-						labels = cfg.labelsMs.map((ms) => fmtLabel(ms, span));
+					const ms = cfg.labelsMs;
+					if (ms) {
+						const span = ms.length > 1 ? Math.abs(ms[ms.length - 1] - ms[0]) : 0;
+						labels = ms.map((x) => window.poomlTime.axis(x, span));
 					}
+					const bar = cfg.type === "bar";
+					const tick = { color: t.muted, font: { family: t.font, size: 11 } };
 					new Chart(c, {
 						type: cfg.type,
+						plugins: [crosshair],
 						data: {
 							labels,
-							datasets: cfg.datasets.map((d, i) => ({
-								...d,
-								borderColor: d.color || PALETTE[i % PALETTE.length],
-								backgroundColor: (d.color || PALETTE[i % PALETTE.length]) + (cfg.type === "bar" ? "b3" : "33"),
-								borderWidth: 2,
-								pointRadius: 0,
-								tension: 0.2,
-							})),
+							datasets: cfg.datasets.map((d, i) => {
+								const color = seriesColor(t, d, i);
+								return {
+									...d,
+									borderColor: color,
+									backgroundColor: color,
+									borderWidth: bar ? 0 : 2,
+									borderRadius: bar ? { topLeft: 3, topRight: 3 } : 0,
+									maxBarThickness: 24,
+									borderJoinStyle: "round",
+									borderCapStyle: "round",
+									pointRadius: labels.length === 1 ? 3 : 0, // a lone point has no line to show it
+									pointHoverRadius: 4,
+									pointHoverBorderWidth: 2,
+									pointHoverBorderColor: t.tip,
+									tension: 0.2,
+								};
+							}),
 						},
 						options: {
 							responsive: true,
 							maintainAspectRatio: false,
 							animation: false,
-							plugins: { legend: { display: cfg.datasets.length > 1, labels: { color: fg } } },
+							interaction: { mode: "index", intersect: false },
+							plugins: {
+								crosshair: { color: t.muted },
+								legend: {
+									display: cfg.datasets.length > 1,
+									align: "end",
+									labels: { color: t.muted, usePointStyle: true, pointStyle: "circle", boxWidth: 6, boxHeight: 6, padding: 14, font: { family: t.font, size: 12 } },
+								},
+								tooltip: {
+									backgroundColor: t.tip,
+									borderColor: t.grid,
+									borderWidth: 1,
+									titleColor: t.muted,
+									bodyColor: t.ink,
+									titleFont: { family: t.font, size: 11, weight: 500 },
+									bodyFont: { family: t.font, size: 12 },
+									padding: 10,
+									cornerRadius: 6,
+									usePointStyle: true,
+									boxWidth: 6,
+									boxHeight: 6,
+									boxPadding: 6,
+									callbacks: ms ? { title: (items) => window.poomlTime.fmt(ms[items[0].dataIndex], false) } : {},
+								},
+							},
 							scales: {
-								x: { ticks: { color: fg, maxTicksLimit: 8, maxRotation: 0 }, grid: { color: GRID } },
-								y: { ticks: { color: fg }, grid: { color: GRID }, beginAtZero: true },
+								x: { ticks: { ...tick, maxTicksLimit: 7, maxRotation: 0 }, grid: { display: false }, border: { color: t.grid } },
+								y: { ticks: { ...tick, maxTicksLimit: 5, padding: 6 }, grid: { color: t.grid }, border: { display: false }, beginAtZero: true },
 							},
 						},
 					});
@@ -825,11 +919,24 @@ templ chartScripts() {
 			// stream rows expand in place, same interaction as the log viewer
 			document.body.addEventListener("click", (e) => {
 				const closer = e.target.closest(".js-close-detail");
-				if (closer) { closer.closest(".stream-detail")?.remove(); return; }
-				const row = e.target.closest(".stream-row");
+				const link = e.target.closest(".stream-row a.row-open");
+				if (link) {
+					if (e.metaKey || e.ctrlKey || e.shiftKey) return; // new tab or window
+					e.preventDefault();
+				} else if (!closer && (e.detail > 1 || String(getSelection()))) {
+					return; // a drag that selected text is a copy, not a click on the row
+				}
+				const row = closer ? closer.closest(".stream-detail")?.previousElementSibling : e.target.closest(".stream-row");
 				if (!row || !row.dataset.id) return;
+				const opener = row.querySelector(".row-open");
 				const next = row.nextElementSibling;
-				if (next && next.classList.contains("stream-detail")) { next.remove(); return; }
+				if (next && next.classList.contains("stream-detail")) {
+					next.remove();
+					opener?.setAttribute("aria-expanded", "false");
+					if (closer) opener?.focus();
+					return;
+				}
+				opener?.setAttribute("aria-expanded", "true");
 				htmx.ajax("GET", "/logs/" + row.dataset.id + "?frag=block", { target: row, swap: "afterend" })
 					.then(() => {
 						const d = row.nextElementSibling;
@@ -856,8 +963,17 @@ templ chartScripts() {
 	</script>
 }
 
-templ dashboardTypeBadge(dtype string) {
-	<span class="badge badge-sm badge-soft font-mono">{ dtype }</span>
+// one quiet line under a dashboard's name carries its kind and description:
+// a badge beside the title made three type sizes in three lines
+func dashboardSubtitle(d services.Dashboard) string {
+	kind := "Metrics dashboard"
+	if d.Type == "logs" {
+		kind = "Logs dashboard"
+	}
+	if d.Description == "" {
+		return kind
+	}
+	return kind + ". " + d.Description
 }
 
 func panelPlaceholder(dashboardType string) string {

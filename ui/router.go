@@ -53,6 +53,7 @@ type Deps struct {
 
 type Router struct {
 	Deps
+	rail railCache
 }
 
 func NewRouter(d Deps) *Router {
@@ -171,7 +172,12 @@ func (ur *Router) NewRouter() *chi.Mux {
 func (ur *Router) render(w http.ResponseWriter, req *http.Request, status int, c templ.Component) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	if err := c.Render(req.Context(), w); err != nil {
+	ctx := req.Context()
+	// full pages carry the rail's service list; fragments have no shell
+	if (req.Header.Get("HX-Request") != "true" || req.Header.Get("HX-History-Restore-Request") == "true") && ur.isAuthed(req) {
+		ctx = templates.WithRail(ctx, ur.railServices(ctx))
+	}
+	if err := c.Render(ctx, w); err != nil {
 		log.Error().Err(err).Str("path", req.URL.Path).Msg("template render failed")
 	}
 }

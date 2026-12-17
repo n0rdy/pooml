@@ -6,7 +6,7 @@ package templates
 // See CONTEXT.md > War Room.
 templ WarRoomPage(v WarRoomView, csrfToken string) {
 	@Shell("war room · pooml", "warroom", csrfToken) {
-		<div id="war-main" class="max-w-6xl mx-auto w-full">
+		<div id="war-main" class={ pageWide }>
 			<form id="war-form" method="get" action="/war-room" class="flex flex-col gap-4">
 				@warWindowCard(v)
 				for _, row := range v.Metrics {
@@ -36,9 +36,9 @@ templ WarRoomPanes(v WarRoomView) {
 
 templ warWindowCard(v WarRoomView) {
 	<div class="card bg-base-100">
-		<div class="card-body py-3">
+		<div class="card-body">
 			<div class="flex items-center gap-x-4 gap-y-2 flex-wrap">
-				<h2 class="card-title text-base">War Room</h2>
+				<h2 class="card-title">War Room</h2>
 				@warWindowLabel(v, false)
 				<input type="hidden" name="from" value={ msString(v.FromMs) }/>
 				<input type="hidden" name="to" value={ msString(v.ToMs) }/>
@@ -52,8 +52,8 @@ templ warWindowCard(v WarRoomView) {
 					<input type="checkbox" id="war-follow" name="follow" value="1" checked?={ v.Follow } class="toggle toggle-sm toggle-success"/>
 					Follow now
 				</label>
-				<span class="text-sm opacity-60 ml-auto hidden lg:inline">drag any chart to zoom (Back undoes) · click pins a time line (Esc clears)</span>
 			</div>
+			<p class="text-caption text-ink-muted hidden lg:block">Drag across any chart to zoom in (Back undoes it). Click a chart to pin that moment on all of them (Esc clears it).</p>
 		</div>
 	</div>
 }
@@ -62,7 +62,7 @@ templ warWindowLabel(v WarRoomView, oob bool) {
 	<span
 		id="war-window-label"
 		{ oobAttr(oob)... }
-		class="font-mono text-sm opacity-80"
+		class="font-mono text-sm text-ink-soft"
 		data-win-from={ msString(v.FromMs) }
 		data-win-to={ msString(v.ToMs) }
 	><span class="whitespace-nowrap" data-win-part="from">{ utcTime(v.FromMs) }</span> → <span class="whitespace-nowrap" data-win-part="to">{ utcTime(v.ToMs) }</span></span>
@@ -76,19 +76,19 @@ templ warPreset(label string, spanMs int64) {
 // row's DSL mirror away from the logs SQL editor sharing the form.
 templ warMetricCard(row WarMetricRow, oob bool) {
 	<div class="card bg-base-100">
-		<div class="card-body py-3 gap-2" data-qq-scope>
+		<div class="card-body" data-qq-scope>
 			<details open?={ row.DSL == "" && row.Index == 0 }>
 				<summary class="cursor-pointer text-sm">
 					if row.DSL != "" {
 						<span class="font-mono">{ row.DSL }</span>
 						<span class="opacity-50"> · edit</span>
 					} else {
-						<span class="opacity-70">+ add a metric row</span>
+						<span class="text-ink-muted">+ add a metric row</span>
 					}
 				</summary>
 				<div class="flex flex-col gap-2 pt-2">
 					@QuickQueryBlock(row.DSL, false)
-					<span class="text-sm opacity-60">the page window replaces the query's <code class="font-mono">last</code> clause</span>
+					<span class="text-sm text-ink-muted">the page window replaces the query's <code class="font-mono">last</code> clause</span>
 					<div><button type="submit" class="btn btn-primary btn-sm">Run</button></div>
 				</div>
 			</details>
@@ -109,8 +109,8 @@ templ warMetricChart(row WarMetricRow, oob bool) {
 
 templ warLogsCard(v WarRoomView) {
 	<div class="card bg-base-100">
-		<div class="card-body py-3 gap-2">
-			<h3 class="card-title text-base">Logs in window</h3>
+		<div class="card-body">
+			<h3 class="card-title">Logs in window</h3>
 			@warMini(v, false)
 			// the Logs page's search controls, verbatim (parity rule)
 			<div class="flex gap-2 items-center">
@@ -119,15 +119,15 @@ templ warLogsCard(v WarRoomView) {
 			</div>
 			<div class="flex flex-col gap-1">
 				<span class="flex items-center justify-between">
-					<span class="text-sm opacity-80">SQL over <code class="font-mono">logs</code> <span class="opacity-60">- the window's <code class="font-mono">timestamp BETWEEN</code> is added on top, default keeps it to warnings and up</span></span>
-					<span class="text-sm opacity-60 hidden sm:flex items-center gap-3">
+					<span class="text-sm"><span class="text-ink-soft">SQL over <code class="font-mono">logs</code></span> <span class="text-ink-muted">- the window's <code class="font-mono">timestamp BETWEEN</code> is added on top, default keeps it to warnings and up</span></span>
+					<span class="text-sm text-ink-muted hidden sm:flex items-center gap-3">
 						<button type="button" class="fmt-sql link link-primary" title="Format the SQL (Cmd/Ctrl+Shift+F)">format</button>
 						Cmd/Ctrl+Enter runs
 					</span>
 				</span>
 				<textarea name="q" class="hidden">{ v.Logs.Q }</textarea>
 				<div
-					class="sql-editor-host border-2 border-base-content/20 rounded-field bg-base-100 overflow-hidden transition-colors"
+					class="sql-editor-host border border-base-content/20 rounded-field bg-base-100 overflow-hidden transition-colors"
 					style={ sqlEditorReserve(v.Logs.Q) }
 					data-placeholder={ WarDefaultLogsQuery }
 				></div>
@@ -150,7 +150,7 @@ templ warMini(v WarRoomView, oob bool) {
 				<canvas data-chart="wmini"></canvas>
 			</div>
 			@templ.JSONScript("chart-data-wmini", v.MiniChart)
-			<span class="text-sm opacity-60">{ warMiniLabel(v) }</span>
+			<span class="text-sm text-ink-muted">{ warMiniLabel(v) }</span>
 		}
 	</div>
 }
@@ -160,9 +160,9 @@ templ warLogs(v WarRoomView, oob bool) {
 		if v.Logs.Error != "" {
 			<div role="alert" class="alert alert-error text-sm">{ v.Logs.Error }</div>
 		} else if v.Logs.IsViewer {
-			<span class="text-sm opacity-70">{ rowsLabel(len(v.Logs.Rows), v.Logs.Truncated) }</span>
+			<span class="text-sm text-ink-muted">{ rowsLabel(len(v.Logs.Rows), v.Logs.Truncated) }</span>
 			if len(v.Logs.Rows) == 0 {
-				<p class="text-sm opacity-60 italic py-2">Nothing in this window at these levels. Widen the window, or loosen the query.</p>
+				<p class="text-sm text-ink-muted italic py-2">Nothing in this window at these levels. Widen the window, or loosen the query.</p>
 			} else {
 				<div class="stream-scroll @container overflow-y-auto overflow-x-hidden h-[45vh] border border-base-content/15 rounded-box bg-base-100 flex flex-col p-1">
 					for _, r := range v.Logs.Rows {
@@ -190,7 +190,7 @@ templ warLogs(v WarRoomView, oob bool) {
 							</tr>
 						}
 						if len(v.Logs.Cells) == 0 {
-							<tr><td colspan="99" class="text-center py-6 opacity-60 italic">Zero rows in this window.</td></tr>
+							<tr><td colspan="99" class="text-center py-6 text-ink-muted italic">Zero rows in this window.</td></tr>
 						}
 					</tbody>
 				</table>
@@ -203,7 +203,7 @@ templ warLogs(v WarRoomView, oob bool) {
 // wired in chartScripts) plus the service badge the panel variant lacks.
 templ warStreamRow(r LogRow) {
 	<div class={ "stream-row " + streamRowLayout } data-id={ rowID(r.ID) }>
-		<span class="font-mono text-sm opacity-70 whitespace-nowrap" data-ts={ msString(r.Ts) }>{ utcTime(r.Ts) }</span>
+		@rowTime(r.ID, r.Ts, "font-mono text-caption text-ink-muted whitespace-nowrap")
 		<span class={ levelClass(r.Level) + " " + streamLevelWidth }>{ levelName(r.Level) }</span>
 		<span class="badge badge-sm badge-outline font-mono shrink-0 w-28 max-w-full min-w-0 justify-center"><span class="truncate">{ r.Service }</span></span>
 		<span class={ streamMsgLayout } title={ r.Message }>{ r.Message }</span>
@@ -212,12 +212,12 @@ templ warStreamRow(r LogRow) {
 
 templ warRoomScript() {
 	<style>
-		#war-main canvas[data-chart] { cursor: crosshair; touch-action: none; }
+		#war-main canvas[data-chart] { cursor: crosshair; touch-action: pan-y; }
 		.war-brush-box {
 			position: absolute; top: 0; bottom: 0; z-index: 5;
-			background: color-mix(in oklab, var(--color-primary) 25%, transparent);
-			border-left: 1px solid var(--color-primary);
-			border-right: 1px solid var(--color-primary);
+			background: color-mix(in oklab, var(--color-accent) 25%, transparent);
+			border-left: 1px solid var(--color-accent);
+			border-right: 1px solid var(--color-accent);
 			pointer-events: none;
 		}
 		/* the pinned time line, mirrored across every chart */
@@ -313,6 +313,14 @@ templ warRoomScript() {
 				updateBox(e);
 			});
 			document.addEventListener("pointermove", (e) => { if (brush) updateBox(e); });
+			// the browser took the touch for a scroll, or the user backed out
+			function cancelBrush() {
+				if (!brush) return;
+				brush.box.remove();
+				brush = null;
+			}
+			document.addEventListener("pointercancel", cancelBrush);
+			document.addEventListener("keydown", (e) => { if (e.key === "Escape") cancelBrush(); });
 			document.addEventListener("pointerup", (e) => {
 				if (!brush) return;
 				const { chart, ms, canvas, box, x0 } = brush;
