@@ -16,6 +16,7 @@ type SettingsView struct {
 	PushoverConfigured bool
 	CampfireBaseURL    string
 	CampfireKeySet     bool
+	Webhook            WebhookView
 
 	ScrapeTargets []services.ScrapeTarget
 	ScrapeErrMsg  string
@@ -26,6 +27,14 @@ type SettingsView struct {
 	RetentionFiringsDays int
 
 	Backup BackupView
+}
+
+// WebhookView carries what is safe to show of the stored webhook (the URL's
+// host, the header's name), never the rest of the URL or the header's value.
+type WebhookView struct {
+	services.WebhookState
+	Msg string
+	OK  bool
 }
 
 type BackupView struct {
@@ -46,6 +55,7 @@ templ SettingsPage(v SettingsView, csrfToken string) {
 			@ApiKeysSection(v.Keys, v.NewKey, v.ErrMsg, csrfToken)
 			@PushoverSection(v.PushoverConfigured, "", false, csrfToken)
 			@CampfireSection(v.CampfireBaseURL, v.CampfireKeySet, "", false, csrfToken)
+			@WebhookSection(v.Webhook, csrfToken)
 			@ScrapeTargetsSection(v.ScrapeTargets, v.ScrapeErrMsg, v.ScrapeDraft, csrfToken)
 			@RetentionSection(v.RetentionLogsDays, v.RetentionMetricsDays, v.RetentionFiringsDays, "", false, "", csrfToken)
 			@BackupSection(v.Backup, "", false, csrfToken)
@@ -60,6 +70,11 @@ templ SettingsPage(v SettingsView, csrfToken string) {
 // "blank keeps the current value" makes autofill destructive: a password
 // manager dropping the login secret into a token field would overwrite it.
 var secretAttrs = templ.Attributes{"autocomplete": "new-password", "data-1p-ignore": true, "data-lpignore": "true", "data-bwignore": true}
+
+// typedSecretAttrs is for a secret that is long and typed or pasted by hand (a
+// URL): readable while typing, kept out of autofill and the browser's form
+// history, and still never echoed once saved.
+var typedSecretAttrs = templ.Attributes{"autocomplete": "off", "data-1p-ignore": true, "data-lpignore": "true", "data-bwignore": true}
 
 // saveStatus is the line a section's Save answers with, beside the form.
 templ saveStatus(msg string, ok bool) {
@@ -174,6 +189,81 @@ templ CampfireSection(baseURL string, keySet bool, msg string, ok bool, csrfToke
 	</section>
 }
 
+templ WebhookSection(v WebhookView, csrfToken string) {
+	<section id="webhook-section" class="card bg-base-100">
+		<div class="card-body">
+			<div class="card-head flex items-center justify-between gap-3">
+				<h2 class="card-title">Webhook</h2>
+				@configuredStatus(v.Configured)
+			</div>
+			<p class="text-sm text-ink-muted">
+				For any receiver that takes an HTTP request. Alerts go out as a POST to one URL, with the body below,
+				so shape it to what the receiver expects. The URL and the header value are encrypted at rest, and
+				once saved they are not shown again. Leave either blank to keep what is saved.
+			</p>
+			<form method="post" action="/settings/webhook" hx-post="/settings/webhook" hx-target="#webhook-section" hx-swap="outerHTML" hx-disable="find button[type=submit]" class="form">
+				<input type="hidden" name="csrf_token" value={ csrfToken }/>
+				<label class="flex flex-col gap-1">
+					<span class="text-caption font-medium text-ink-soft">URL</span>
+					<input type="url" name="url" placeholder={ webhookPlaceholder(v.Configured, "https://hooks.example.com/...") } { typedSecretAttrs... } class="input input-bordered input-sm w-full"/>
+					if v.Host != "" {
+						<span class="text-sm text-ink-muted">Sends to <span class="font-mono text-base-content">{ v.Host }</span>. The rest of the URL stays hidden.</span>
+					}
+				</label>
+				<div class="form-row" style="--cols: 2">
+					<label class="flex flex-col gap-1">
+						<span class="text-caption font-medium text-ink-soft">Header name (optional)</span>
+						<input type="text" name="header_name" value={ v.HeaderName } placeholder="Authorization" autocomplete="off" spellcheck="false" class="input input-bordered input-sm"/>
+					</label>
+					<label class="flex flex-col gap-1">
+						<span class="text-caption font-medium text-ink-soft">Header value</span>
+						<input type="password" name="header_value" placeholder={ webhookPlaceholder(v.HeaderValueSet, "Bearer ...") } { secretAttrs... } class="input input-bordered input-sm"/>
+					</label>
+				</div>
+				<label class="flex flex-col gap-1">
+					<span class="text-caption font-medium text-ink-soft">Body</span>
+					<textarea name="body" rows="10" wrap="off" spellcheck="false" class="textarea textarea-bordered w-full font-mono text-sm">{ v.Body }</textarea>
+				</label>
+				<p class="text-sm text-ink-muted">
+					A body that starts with <code class="font-mono">{ "{" }</code> goes out as JSON, with the text
+					escaped for you. Anything else goes out as plain text. The body is stored as it is shown here,
+					so a secret belongs in the URL or the header.
+				</p>
+				<details>
+					<summary class="cursor-pointer text-sm text-ink-muted">What each placeholder holds</summary>
+					<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 mt-3 text-sm">
+						for _, ph := range services.WebhookPlaceholders {
+							<dt><code class="font-mono">{ "{{" + ph.Name + "}}" }</code></dt>
+							<dd class="text-ink-muted">{ ph.Holds }</dd>
+						}
+					</dl>
+				</details>
+				<div class="form-actions"><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
+			</form>
+			// a refused save swaps only this line (WebhookRefused): the form
+			// keeps what was typed, the hidden value included
+			<div id="webhook-status">
+				@saveStatus(v.Msg, v.OK)
+			</div>
+			<div class="flex gap-3 items-center border-t border-base-content/10 pt-3">
+				<button
+					type="button"
+					class={ btnSecondary }
+					hx-post="/settings/webhook/test"
+					hx-target="#webhook-test-result"
+					hx-swap="innerHTML"
+					hx-disable="this"
+				>Send test</button>
+				<span id="webhook-test-result" class="min-w-0 break-words"></span>
+			</div>
+		</div>
+	</section>
+}
+
+templ WebhookRefused(msg string) {
+	@saveStatus(msg, false)
+}
+
 // ApiKeysSection is also served as an HTMX fragment after a revoke.
 templ ApiKeysSection(keys []services.ApiKey, newKey string, errMsg string, csrfToken string) {
 	<section id="api-keys" class="card bg-base-100">
@@ -244,10 +334,10 @@ templ ApiKeysSection(keys []services.ApiKey, newKey string, errMsg string, csrfT
 }
 
 // ScrapeTargetsSection is also served as an HTMX fragment after toggle/delete.
-// ScrapeDraft is a refused "Add target" as typed. The auth header is left
+// ScrapeDraft is a refused "Add target" as typed. The header's value is left
 // out on purpose: a secret is never echoed back into the page.
 type ScrapeDraft struct {
-	URL, Service, Host, IntervalS string
+	URL, Service, Host, IntervalS, HeaderName string
 }
 
 func (d ScrapeDraft) interval() string {
@@ -284,7 +374,12 @@ templ ScrapeTargetsSection(targets []services.ScrapeTarget, errMsg string, draft
 							for _, t := range targets {
 								<tr class={ templ.KV("opacity-50", !t.Enabled) }>
 									<td class="font-mono">{ t.Service }</td>
-									<td class="font-mono text-sm max-w-52 break-all">{ t.URL }</td>
+									<td class="text-sm max-w-52">
+									<div class="font-mono break-all">{ t.URL }</div>
+									if name := t.AuthHeaderName(); name != "" {
+										<div class="text-ink-muted">Auth header: <span class="font-mono">{ name }</span></div>
+									}
+								</td>
 									<td class="whitespace-nowrap">{ humanMs(t.ScrapeIntervalMs) }</td>
 									<td>
 										@scrapeTargetStatus(t)
@@ -323,7 +418,7 @@ templ ScrapeTargetsSection(targets []services.ScrapeTarget, errMsg string, draft
 					<span class="text-caption font-medium text-ink-soft">URL</span>
 					<input type="url" name="url" value={ draft.URL } placeholder="http://localhost:9100/metrics" class="input input-bordered input-sm w-full" autofocus?={ errMsg != "" } required/>
 				</label>
-				<div class="form-row" style="--cols: 4">
+				<div class="form-row">
 					<label class="flex flex-col gap-1">
 						<span class="text-caption font-medium text-ink-soft">Service</span>
 						<input type="text" name="service" value={ draft.Service } placeholder="node-exporter" class="input input-bordered input-sm" maxlength="200" required/>
@@ -333,12 +428,18 @@ templ ScrapeTargetsSection(targets []services.ScrapeTarget, errMsg string, draft
 						<input type="text" name="host" value={ draft.Host } placeholder="auto from URL" class="input input-bordered input-sm" maxlength="200"/>
 					</label>
 					<label class="flex flex-col gap-1">
-						<span class="text-caption font-medium text-ink-soft">Auth header (optional)</span>
-						<input type="password" name="auth_header" placeholder="X-API-Key: ..." { secretAttrs... } class="input input-bordered input-sm"/>
-					</label>
-					<label class="flex flex-col gap-1">
 						<span class="text-caption font-medium text-ink-soft">Every (seconds)</span>
 						<input type="number" name="interval_s" value={ draft.interval() } min="30" max="3600" class="input input-bordered input-sm" required/>
+					</label>
+				</div>
+				<div class="form-row" style="--cols: 2">
+					<label class="flex flex-col gap-1">
+						<span class="text-caption font-medium text-ink-soft">Auth header name (optional)</span>
+						<input type="text" name="auth_name" value={ draft.HeaderName } placeholder="X-API-Key" autocomplete="off" spellcheck="false" class="input input-bordered input-sm"/>
+					</label>
+					<label class="flex flex-col gap-1">
+						<span class="text-caption font-medium text-ink-soft">Auth header value</span>
+						<input type="password" name="auth_value" { secretAttrs... } class="input input-bordered input-sm"/>
 					</label>
 				</div>
 				if errMsg != "" {
@@ -517,6 +618,13 @@ func secretPlaceholder(configured bool) string {
 		return "configured - enter to replace"
 	}
 	return ""
+}
+
+func webhookPlaceholder(configured bool, example string) string {
+	if configured {
+		return secretPlaceholder(true)
+	}
+	return example
 }
 
 func formatMs(ms int64) string {

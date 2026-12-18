@@ -18,7 +18,7 @@ import (
 
 // Target is the per-alert routing config stored in alerts.target.
 type Target struct {
-	Type     string `json:"type"` // "pushover" | "campfire"
+	Type     string `json:"type"` // "pushover" | "campfire" | "webhook"
 	Device   string `json:"device,omitempty"`
 	Priority int    `json:"priority,omitempty"`
 	Sound    string `json:"sound,omitempty"`
@@ -42,6 +42,7 @@ func ParseTarget(raw string) (Target, error) {
 		if t.RoomID <= 0 {
 			return t, errors.New("campfire target needs a room_id")
 		}
+	case "webhook":
 	default:
 		return t, fmt.Errorf("unknown target type %q", t.Type)
 	}
@@ -74,8 +75,8 @@ func NewNotificationService(settings *SettingsService) *NotificationService {
 }
 
 // SendAlert routes by the alert's target. Message content is built from the
-// matched rows: plain text for Pushover, escaped HTML for Campfire (log
-// content is untrusted text).
+// matched rows: plain text for Pushover and the webhook, escaped HTML for
+// Campfire (log content is untrusted text).
 func (n *NotificationService) SendAlert(ctx context.Context, a Alert, res *query.Result) error {
 	t, err := ParseTarget(a.Target)
 	if err != nil {
@@ -87,12 +88,17 @@ func (n *NotificationService) SendAlert(ctx context.Context, a Alert, res *query
 	}
 	switch t.Type {
 	case "pushover":
-		// the link carries the alert's SQL; when that overflows Pushover's URL
-		// limit, keep the time window (the part that matters mid-incident)
-		if len(link) > pushoverMaxURL {
-			link = n.warRoomLink("", time.Now().UnixMilli())
+		return n.sendPushover(ctx, t, "🔥 "+a.Name, plainRows(res), n.fitLink(link, pushoverMaxURL), "Open the War Room")
+	case "webhook":
+		// the body places {{link}} for every alert, so it must not come and go
+		// with the War Room toggle: a receiver may refuse an empty one
+		if link == "" {
+			link = n.alertsLink()
 		}
-		return n.sendPushover(ctx, t, "🔥 "+a.Name, plainRows(res), link, "Open the War Room")
+		return n.sendWebhook(ctx, webhookMessage{
+			Kind: "firing", Alert: a.Name, Title: "🔥 " + a.Name, Message: plainRows(res),
+			Link: n.fitLink(link, webhookMaxLink), Res: res,
+		}, false)
 	case "campfire":
 		msg := campfireHTML(a.Name, res)
 		if link != "" {
@@ -117,14 +123,14 @@ func (n *NotificationService) SendAlertFailure(ctx context.Context, a Alert, rea
 		reason = truncateAtRune(reason, failureReasonMaxLen) + "…"
 	}
 	since := time.UnixMilli(failingSinceMs).UTC().Format("2006-01-02 15:04 UTC")
-	link := ""
-	if n.PublicURL != "" {
-		link = strings.TrimSuffix(n.PublicURL, "/") + "/alerts"
-	}
+	link := n.alertsLink()
+	title := "⚠️ " + a.Name + " is flying blind"
+	body := fmt.Sprintf("Its query has been failing since %s, so it cannot fire.\n%s", since, reason)
 	switch t.Type {
 	case "pushover":
-		body := fmt.Sprintf("Its query has been failing since %s, so it cannot fire.\n%s", since, reason)
-		return n.sendPushover(ctx, t, "⚠️ "+a.Name+" is flying blind", body, link, "Open alerts")
+		return n.sendPushover(ctx, t, title, body, link, "Open alerts")
+	case "webhook":
+		return n.sendWebhook(ctx, webhookMessage{Kind: "blind", Alert: a.Name, Title: title, Message: body, Link: link}, false)
 	case "campfire":
 		msg := fmt.Sprintf("<b>⚠️ %s is flying blind</b><br>Its query has been failing since %s, so it cannot fire.<br><code>%s</code>",
 			html.EscapeString(a.Name), since, html.EscapeString(reason))
@@ -148,6 +154,22 @@ func (n *NotificationService) warRoomLink(alertQuery string, firedAtMs int64) st
 		vals.Set("q", alertQuery)
 	}
 	return strings.TrimSuffix(n.PublicURL, "/") + "/war-room?" + vals.Encode()
+}
+
+func (n *NotificationService) alertsLink() string {
+	if n.PublicURL == "" {
+		return ""
+	}
+	return strings.TrimSuffix(n.PublicURL, "/") + "/alerts"
+}
+
+// fitLink: the link carries the alert's SQL, so past a channel's limit it
+// keeps only the time window (the part that matters mid-incident).
+func (n *NotificationService) fitLink(link string, max int) string {
+	if len(link) > max {
+		return n.warRoomLink("", time.Now().UnixMilli())
+	}
+	return link
 }
 
 func (n *NotificationService) TestPushover(ctx context.Context) error {

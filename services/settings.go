@@ -11,10 +11,14 @@ import (
 // Known settings keys. Secrets are encrypted at rest; see CONTEXT.md > Secret
 // Storage.
 const (
-	SettingPushoverAppToken = "pushover.app_token" // encrypted
-	SettingPushoverUserKey  = "pushover.user_key"  // encrypted
-	SettingCampfireBaseURL  = "campfire.base_url"  // plain
-	SettingCampfireBotKey   = "campfire.bot_key"   // encrypted
+	SettingPushoverAppToken   = "pushover.app_token"   // encrypted
+	SettingPushoverUserKey    = "pushover.user_key"    // encrypted
+	SettingCampfireBaseURL    = "campfire.base_url"    // plain
+	SettingCampfireBotKey     = "campfire.bot_key"     // encrypted
+	SettingWebhookURL         = "webhook.url"          // encrypted: the URL is often the secret
+	SettingWebhookHeaderName  = "webhook.header_name"  // plain: only the value is the secret
+	SettingWebhookHeaderValue = "webhook.header_value" // encrypted
+	SettingWebhookBody        = "webhook.body"         // plain (it is shown for editing); empty means DefaultWebhookBody
 )
 
 type SettingsService struct {

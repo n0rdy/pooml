@@ -38,6 +38,7 @@ func (ur *Router) settingsView(req *http.Request, newKey, errMsg string) (templa
 			ur.Settings.IsSet(ctx, services.SettingPushoverUserKey),
 		CampfireBaseURL:      base,
 		CampfireKeySet:       ur.Settings.IsSet(ctx, services.SettingCampfireBotKey),
+		Webhook:              ur.webhookView(ctx),
 		ScrapeTargets:        targets,
 		RetentionLogsDays:    logsDays,
 		RetentionMetricsDays: metricsDays,
@@ -252,6 +253,51 @@ func (ur *Router) saveCampfire(w http.ResponseWriter, req *http.Request) {
 	ur.render(w, req, http.StatusOK, templates.CampfireSection(base, ur.Settings.IsSet(ctx, services.SettingCampfireBotKey), msg, ok, nosurf.Token(req)))
 }
 
+func (ur *Router) webhookView(ctx context.Context) templates.WebhookView {
+	return templates.WebhookView{WebhookState: ur.Notifier.WebhookState(ctx)}
+}
+
+func (ur *Router) saveWebhook(w http.ResponseWriter, req *http.Request) {
+	ctx := req.Context()
+	err := req.ParseForm()
+	in := services.WebhookInput{
+		URL:         req.PostFormValue("url"),
+		HeaderName:  req.PostFormValue("header_name"),
+		HeaderValue: req.PostFormValue("header_value"),
+		Body:        req.PostFormValue("body"),
+	}
+	if err == nil {
+		err = ur.Notifier.SaveWebhook(ctx, in)
+	}
+	htmx := req.Header.Get("HX-Request") == "true"
+	switch {
+	case err != nil && htmx:
+		// only the status line is swapped, so the form stays exactly as typed:
+		// re-rendering it would wipe the URL and the header value
+		w.Header().Set("HX-Retarget", "#webhook-status")
+		w.Header().Set("HX-Reswap", "innerHTML")
+		ur.render(w, req, http.StatusUnprocessableEntity, templates.WebhookRefused(err.Error()))
+	case err != nil:
+		page, verr := ur.settingsView(req, "", "")
+		if verr != nil {
+			http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
+			return
+		}
+		// without JS the page is rebuilt: what is not a secret comes back as typed
+		page.Webhook.Msg, page.Webhook.HeaderName = err.Error(), in.HeaderName
+		if strings.TrimSpace(in.Body) != "" {
+			page.Webhook.Body = in.Body
+		}
+		ur.render(w, req, http.StatusBadRequest, templates.SettingsPage(page, nosurf.Token(req)))
+	case htmx:
+		v := ur.webhookView(ctx)
+		v.Msg, v.OK = "Saved.", true
+		ur.render(w, req, http.StatusOK, templates.WebhookSection(v, nosurf.Token(req)))
+	default:
+		http.Redirect(w, req, "/settings", http.StatusSeeOther)
+	}
+}
+
 // Channel test buttons return a small inline fragment.
 func (ur *Router) testPushover(w http.ResponseWriter, req *http.Request) {
 	ur.renderChannelTest(w, req, ur.Notifier.TestPushover(req.Context()))
@@ -265,6 +311,10 @@ func (ur *Router) testCampfire(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	ur.renderChannelTest(w, req, ur.Notifier.TestCampfire(req.Context(), roomID))
+}
+
+func (ur *Router) testWebhook(w http.ResponseWriter, req *http.Request) {
+	ur.renderChannelTest(w, req, ur.Notifier.TestWebhook(req.Context()))
 }
 
 func (ur *Router) renderChannelTest(w http.ResponseWriter, req *http.Request, err error) {
@@ -283,12 +333,16 @@ func (ur *Router) createScrapeTarget(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	intervalS, _ := strconv.ParseInt(req.PostFormValue("interval_s"), 10, 64)
-	draft := templates.ScrapeDraft{URL: req.PostFormValue("url"), Service: req.PostFormValue("service"), Host: req.PostFormValue("host"), IntervalS: req.PostFormValue("interval_s")}
+	draft := templates.ScrapeDraft{
+		URL: req.PostFormValue("url"), Service: req.PostFormValue("service"), Host: req.PostFormValue("host"),
+		IntervalS: req.PostFormValue("interval_s"), HeaderName: req.PostFormValue("auth_name"),
+	}
+	authHeader, authErr := services.JoinAuthHeader(req.PostFormValue("auth_name"), req.PostFormValue("auth_value"))
 	t := services.ScrapeTarget{
 		Service:          req.PostFormValue("service"),
 		Host:             req.PostFormValue("host"),
 		URL:              strings.TrimSpace(req.PostFormValue("url")),
-		AuthHeader:       req.PostFormValue("auth_header"),
+		AuthHeader:       authHeader,
 		ScrapeIntervalMs: intervalS * 1000,
 		Enabled:          true,
 	}
@@ -297,7 +351,11 @@ func (ur *Router) createScrapeTarget(w http.ResponseWriter, req *http.Request) {
 			t.Host = u.Hostname()
 		}
 	}
-	if err := ur.ScrapeTargets.Create(req.Context(), t); err != nil {
+	err := authErr
+	if err == nil {
+		err = ur.ScrapeTargets.Create(req.Context(), t)
+	}
+	if err != nil {
 		v, verr := ur.settingsView(req, "", "")
 		if verr != nil {
 			http.Error(w, "something went sideways, try again", http.StatusInternalServerError)

@@ -126,6 +126,8 @@ func (ur *Router) NewRouter() *chi.Mux {
 		r.Post("/pushover/test", ur.testPushover)
 		r.Post("/campfire", ur.saveCampfire)
 		r.Post("/campfire/test", ur.testCampfire)
+		r.Post("/webhook", ur.saveWebhook)
+		r.Post("/webhook/test", ur.testWebhook)
 		r.Post("/scrape-targets", ur.createScrapeTarget)
 		r.Post("/scrape-targets/{id}/toggle", ur.toggleScrapeTarget)
 		r.Delete("/scrape-targets/{id}", ur.deleteScrapeTarget)

@@ -24,8 +24,8 @@ unit - anything works).
   duplicate, or import on another instance
 - **War Room**: metrics and logs on one timeline for incidents - one time window rules the page, drag across any chart
   to zoom, every view is a shareable URL. Alerts can carry a War Room link centered on the firing moment
-- **Alerts**: SQL-based alert rules on either signal, delivered via Pushover or Once Campfire. An alert whose
-  query stops working tells you so, instead of going quiet
+- **Alerts**: SQL-based alert rules on either signal, delivered via Pushover, Once Campfire or a webhook of your
+  own. An alert whose query stops working tells you so, instead of going quiet
 - **Ops**: hourly retention cleanup, scheduled S3 backups, Prometheus `/metrics` self-observability - pooml can monitor
   itself
 - **AI-ready (MCP)**: [`@pooml/mcp`](https://www.npmjs.com/package/@pooml/mcp) gives Claude (or any MCP client)
@@ -216,6 +216,30 @@ Then ask things like *"what broke in payment-svc last night?"* or *"chart-worthy
 week?"* - the model writes the SQL, pooml answers it. Setup details (including running behind a Cloudflare Tunnel) in
 the [pooml-mcp repo](https://github.com/n0rdy/pooml-mcp).
 
+## Alert webhooks
+
+Besides Pushover and Campfire, alerts can go to one webhook, configured in Settings: a URL, an optional secret header
+(`Authorization: Bearer ...`), and the body to send. pooml sends a POST and counts any 2xx as delivered.
+
+The body is yours to shape to whatever the receiver expects. By default it is this JSON:
+
+```json
+{
+  "kind": "{{kind}}",
+  "alert": "{{alert}}",
+  "title": "{{title}}",
+  "message": "{{message}}",
+  "link": "{{link}}",
+  "sent_at": {{sent_at}},
+  "row_count": {{row_count}},
+  "rows": {{rows}}
+}
+```
+
+A body that starts with `{` is sent as JSON, with the text escaped for you. Anything else is sent as plain text.
+Settings lists what each placeholder holds, refuses a body that would break on a real log line, and has a "Send test"
+button that shows what the other end answered.
+
 ## Retention
 
 Logs default to 30 days, metrics and alert history to 90 - all configurable in Settings (1 to 3650 days). Cleanup runs
@@ -279,7 +303,7 @@ scrape the same endpoint with the secret in `X-API-Key`.
   `POOML_TRUST_PROXY_HEADERS=true` (and make sure the proxy overwrites `X-Forwarded-For`).
 - Secrets configured in the UI are encrypted at rest, but `logs.db` and `metrics.db` content is not. Backups inherit that,
   so enable server-side encryption on the bucket if you need encryption at rest.
-- Scrape targets and the Campfire base URL are fetched server-side: anyone with UI admin access can point them at
+- Scrape targets, the Campfire base URL and the alert webhook URL are fetched server-side: anyone with UI admin access can point them at
   internal network addresses. That is consistent with pooml's single-admin model (the same admin already runs arbitrary
   SQL), but worth knowing if the pooml host sits inside a sensitive network.
 
