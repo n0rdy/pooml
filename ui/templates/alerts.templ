@@ -13,11 +13,17 @@ type AlertsView struct {
 	// a refused create, as typed
 	Draft *services.Alert
 
-	PushoverConfigured bool
-	CampfireConfigured bool
+	Channels Channels
 	// POOML_PUBLIC_URL set: War Room links in notifications can actually work
 	WarRoomAvailable bool
 }
+
+// Channels says which notification channels are configured in Settings.
+type Channels struct {
+	Pushover, Campfire, Webhook bool
+}
+
+func (c Channels) any() bool { return c.Pushover || c.Campfire || c.Webhook }
 
 templ AlertsPage(v AlertsView, csrfToken string) {
 	@Shell("alerts · pooml", "alerts", csrfToken) {
@@ -125,7 +131,7 @@ func newAlertDraft(v AlertsView) services.Alert {
 	if v.Draft != nil {
 		return *v.Draft
 	}
-	return services.Alert{CheckIntervalMs: 60000, CooldownMs: 900000, Enabled: true, Target: defaultTarget(v.PushoverConfigured, v.CampfireConfigured)}
+	return services.Alert{CheckIntervalMs: 60000, CooldownMs: 900000, Enabled: true, Target: defaultTarget(v.Channels)}
 }
 
 templ alertCreateCard(v AlertsView, csrfToken string) {
@@ -136,21 +142,21 @@ templ alertCreateCard(v AlertsView, csrfToken string) {
 			if v.ErrMsg != "" {
 				<div role="alert" class="alert alert-error text-sm">{ v.ErrMsg }</div>
 			}
-			@alertForm("POST", "/alerts", newAlertDraft(v), v.PushoverConfigured, v.CampfireConfigured, v.WarRoomAvailable, csrfToken)
+			@alertForm("POST", "/alerts", newAlertDraft(v), v.Channels, v.WarRoomAvailable, csrfToken)
 		</div>
 	</div>
 }
 
 // alertForm serves create (POST /alerts, plain submit) and edit (hx-put).
-templ alertForm(method string, action string, a services.Alert, poConfigured bool, cfConfigured bool, warAvailable bool, csrfToken string) {
+templ alertForm(method string, action string, a services.Alert, ch Channels, warAvailable bool, csrfToken string) {
 	if method == "POST" {
 		<form method="post" action={ templ.SafeURL(action) } class="flex flex-col gap-4 max-w-3xl">
-			@alertFormFields(a, poConfigured, cfConfigured, warAvailable, csrfToken)
+			@alertFormFields(a, ch, warAvailable, csrfToken)
 			<div><button type="submit" class="btn btn-primary btn-sm">Create alert</button></div>
 		</form>
 	} else {
 		<form hx-put={ action } hx-target="#alerts-region" hx-swap="outerHTML" hx-disable="find button[type=submit]" class="flex flex-col gap-4 max-w-3xl">
-			@alertFormFields(a, poConfigured, cfConfigured, warAvailable, csrfToken)
+			@alertFormFields(a, ch, warAvailable, csrfToken)
 			<div class="flex gap-2">
 				<button type="submit" class="btn btn-primary btn-sm">Save</button>
 				<button type="button" class="btn btn-sm" hx-get="/alerts" hx-target="#alerts-region" hx-swap="outerHTML">Cancel</button>
@@ -159,7 +165,7 @@ templ alertForm(method string, action string, a services.Alert, poConfigured boo
 	}
 }
 
-templ alertFormFields(a services.Alert, poConfigured bool, cfConfigured bool, warAvailable bool, csrfToken string) {
+templ alertFormFields(a services.Alert, ch Channels, warAvailable bool, csrfToken string) {
 	<input type="hidden" name="csrf_token" value={ csrfToken }/>
 	<div class="grid gap-4 md:grid-cols-3">
 		<label class="flex flex-col gap-1">
@@ -188,18 +194,21 @@ templ alertFormFields(a services.Alert, poConfigured bool, cfConfigured bool, wa
 	<div class="grid gap-4 md:grid-cols-3 items-start mt-2">
 		<label class="flex flex-col gap-1">
 			<span class="text-caption font-medium text-ink-soft">Notify via</span>
-			if !poConfigured && !cfConfigured && targetType(a.Target) == "" {
+			if !ch.any() && targetType(a.Target) == "" {
 				// an empty select looks broken; a disabled one explains itself
 				<select name="target_type" class="select select-bordered select-sm" disabled>
 					<option value="">no channels configured yet</option>
 				</select>
 			} else {
 				<select name="target_type" class="select select-bordered select-sm">
-					if poConfigured || targetType(a.Target) == "pushover" {
-						<option value="pushover" selected?={ targetType(a.Target) == "pushover" }>{ channelLabel("Pushover", poConfigured) }</option>
+					if ch.Pushover || targetType(a.Target) == "pushover" {
+						<option value="pushover" selected?={ targetType(a.Target) == "pushover" }>{ channelLabel("Pushover", ch.Pushover) }</option>
 					}
-					if cfConfigured || targetType(a.Target) == "campfire" {
-						<option value="campfire" selected?={ targetType(a.Target) == "campfire" }>{ channelLabel("Campfire", cfConfigured) }</option>
+					if ch.Campfire || targetType(a.Target) == "campfire" {
+						<option value="campfire" selected?={ targetType(a.Target) == "campfire" }>{ channelLabel("Campfire", ch.Campfire) }</option>
+					}
+					if ch.Webhook || targetType(a.Target) == "webhook" {
+						<option value="webhook" selected?={ targetType(a.Target) == "webhook" }>{ channelLabel("Webhook", ch.Webhook) }</option>
 					}
 				</select>
 			}
@@ -225,9 +234,9 @@ templ alertFormFields(a services.Alert, poConfigured bool, cfConfigured bool, wa
 			</label>
 		</div>
 	</div>
-	if !poConfigured && !cfConfigured && targetType(a.Target) == "" {
+	if !ch.any() && targetType(a.Target) == "" {
 		<p role="alert" class="text-sm text-ink-muted -mt-2">
-			No notification channel configured yet. <a href="/settings" class="link link-primary">Set up Pushover or Campfire in Settings</a> first.
+			No notification channel configured yet. <a href="/settings" class="link link-primary">Set up Pushover, Campfire or a webhook in Settings</a> first.
 		</p>
 	}
 	<label class="flex items-center gap-2 cursor-pointer text-sm">
@@ -258,10 +267,10 @@ templ alertsScript() {
 }
 
 // AlertEditRow replaces the alert's table row with an inline edit form.
-templ AlertEditRow(a services.Alert, poConfigured bool, cfConfigured bool, warAvailable bool, csrfToken string) {
+templ AlertEditRow(a services.Alert, ch Channels, warAvailable bool, csrfToken string) {
 	<tr>
 		<td colspan="5" class="bg-base-200/50 p-3">
-			@alertForm("PUT", fmt.Sprintf("/alerts/%d", a.ID), a, poConfigured, cfConfigured, warAvailable, csrfToken)
+			@alertForm("PUT", fmt.Sprintf("/alerts/%d", a.ID), a, ch, warAvailable, csrfToken)
 		</td>
 	</tr>
 }
@@ -323,12 +332,14 @@ func roomIDValue(raw string) string {
 	return ""
 }
 
-func defaultTarget(po, cf bool) string {
-	if !po && cf {
-		return `{"type":"campfire"}`
-	}
-	if po {
+func defaultTarget(ch Channels) string {
+	switch {
+	case ch.Pushover:
 		return `{"type":"pushover"}`
+	case ch.Campfire:
+		return `{"type":"campfire"}`
+	case ch.Webhook:
+		return `{"type":"webhook"}`
 	}
 	return ""
 }
@@ -347,6 +358,9 @@ func targetSummary(raw string) string {
 	}
 	if t.Type == "campfire" {
 		return fmt.Sprintf("campfire · room %d", t.RoomID)
+	}
+	if t.Type == "webhook" {
+		return "webhook"
 	}
 	s := "pushover"
 	if t.Device != "" {

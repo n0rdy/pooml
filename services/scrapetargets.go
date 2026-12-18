@@ -48,6 +48,21 @@ func NewScrapeTargetsService(metaDB *sql.DB, enc *EncryptionService) *ScrapeTarg
 	return &ScrapeTargetsService{metaDB: metaDB, enc: enc}
 }
 
+// JoinAuthHeader builds AuthHeader from the form's two fields.
+func JoinAuthHeader(name, value string) (string, error) {
+	name, value = strings.TrimSpace(name), strings.TrimSpace(value)
+	if err := checkHeader(name, value); err != nil || name == "" {
+		return "", err
+	}
+	return name + ": " + value, nil
+}
+
+// AuthHeaderName is the part of the auth header that is not a secret.
+func (t ScrapeTarget) AuthHeaderName() string {
+	name, _, _ := strings.Cut(t.AuthHeader, ":")
+	return strings.TrimSpace(name)
+}
+
 func validateScrapeTarget(t *ScrapeTarget) error {
 	t.Service = strings.TrimSpace(t.Service)
 	t.Host = strings.TrimSpace(t.Host)

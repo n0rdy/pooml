@@ -16,13 +16,15 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-func (ur *Router) channelStates(req *http.Request) (pushover, campfire bool) {
+func (ur *Router) channelStates(req *http.Request) templates.Channels {
 	ctx := req.Context()
-	pushover = ur.Settings.IsSet(ctx, services.SettingPushoverAppToken) &&
-		ur.Settings.IsSet(ctx, services.SettingPushoverUserKey)
-	campfire = ur.Settings.IsSet(ctx, services.SettingCampfireBaseURL) &&
-		ur.Settings.IsSet(ctx, services.SettingCampfireBotKey)
-	return pushover, campfire
+	return templates.Channels{
+		Pushover: ur.Settings.IsSet(ctx, services.SettingPushoverAppToken) &&
+			ur.Settings.IsSet(ctx, services.SettingPushoverUserKey),
+		Campfire: ur.Settings.IsSet(ctx, services.SettingCampfireBaseURL) &&
+			ur.Settings.IsSet(ctx, services.SettingCampfireBotKey),
+		Webhook: ur.Settings.IsSet(ctx, services.SettingWebhookURL),
+	}
 }
 
 func (ur *Router) alertsPage(w http.ResponseWriter, req *http.Request) {
@@ -41,8 +43,7 @@ func (ur *Router) renderAlertsDraft(w http.ResponseWriter, req *http.Request, er
 		http.Error(w, "something went sideways, try again", http.StatusInternalServerError)
 		return
 	}
-	po, cf := ur.channelStates(req)
-	v := templates.AlertsView{Alerts: alerts, ErrMsg: errMsg, Draft: draft, PushoverConfigured: po, CampfireConfigured: cf, WarRoomAvailable: ur.PublicURL != ""}
+	v := templates.AlertsView{Alerts: alerts, ErrMsg: errMsg, Draft: draft, Channels: ur.channelStates(req), WarRoomAvailable: ur.PublicURL != ""}
 	status := http.StatusOK
 	if errMsg != "" {
 		status = http.StatusBadRequest
@@ -99,8 +100,8 @@ func (ur *Router) channelConfigured(req *http.Request, targetRaw string) bool {
 	if err != nil {
 		return false
 	}
-	po, cf := ur.channelStates(req)
-	return (t.Type == "pushover" && po) || (t.Type == "campfire" && cf)
+	ch := ur.channelStates(req)
+	return (t.Type == "pushover" && ch.Pushover) || (t.Type == "campfire" && ch.Campfire) || (t.Type == "webhook" && ch.Webhook)
 }
 
 func (ur *Router) createAlert(w http.ResponseWriter, req *http.Request) {
@@ -131,8 +132,7 @@ func (ur *Router) editAlertPage(w http.ResponseWriter, req *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
-	po, cf := ur.channelStates(req)
-	ur.render(w, req, http.StatusOK, templates.AlertEditRow(a, po, cf, ur.PublicURL != "", nosurf.Token(req)))
+	ur.render(w, req, http.StatusOK, templates.AlertEditRow(a, ur.channelStates(req), ur.PublicURL != "", nosurf.Token(req)))
 }
 
 func (ur *Router) updateAlert(w http.ResponseWriter, req *http.Request) {

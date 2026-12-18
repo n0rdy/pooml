@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"context"
 	"encoding/json"
 	"html"
 	"io"
@@ -10,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/n0rdy/pooml/services"
 )
 
 func (cl *client) htmx(method, path, token string) (int, string) {
@@ -105,6 +108,48 @@ func TestScrapeTargetsSettingsFlow(t *testing.T) {
 	status, frag = cl.htmx(http.MethodDelete, "/settings/scrape-targets/1", token)
 	if status != http.StatusOK || !strings.Contains(frag, "No targets yet") {
 		t.Fatalf("delete: %d, empty state back: %v", status, strings.Contains(frag, "No targets yet"))
+	}
+}
+
+// The auth header is a readable name and a masked value. After saving, the
+// name is shown with the target and the value never is.
+func TestScrapeTargetAuthHeader(t *testing.T) {
+	cl := newClient(t)
+	cl.login(testSecret, cl.csrfToken())
+	_, body := cl.get("/settings")
+	token := csrfRe.FindStringSubmatch(body)[1]
+	if !strings.Contains(body, `<input type="text" name="auth_name"`) || !strings.Contains(body, `<input type="password" name="auth_value"`) {
+		t.Fatal("scrape form: want a readable header name and a masked header value")
+	}
+	form := func(name, value string) url.Values {
+		return url.Values{"url": {"http://db-box.local:9187/metrics"}, "service": {"postgres"}, "interval_s": {"60"},
+			"auth_name": {name}, "auth_value": {value}}
+	}
+
+	// half a header is refused, and the name (not the value) comes back
+	status, page := cl.htmxForm(http.MethodPost, "/settings/scrape-targets", token, form("X-API-Key", ""))
+	if status != http.StatusBadRequest || !strings.Contains(page, "header value is missing") || !strings.Contains(page, `name="auth_name" value="X-API-Key"`) {
+		t.Errorf("name without value: %d", status)
+	}
+	status, page = cl.htmxForm(http.MethodPost, "/settings/scrape-targets", token, form("", "s3cret-value"))
+	if status != http.StatusBadRequest || !strings.Contains(page, "header name is missing") || strings.Contains(page, "s3cret-value") {
+		t.Errorf("value without name: %d", status)
+	}
+
+	if resp := cl.postForm("/settings/scrape-targets", func() url.Values { f := form("X-API-Key", "s3cret-value"); f.Set("csrf_token", token); return f }()); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("create = %d", resp.StatusCode)
+	}
+	_, page = cl.get("/settings")
+	if !strings.Contains(page, "Auth header:") || !strings.Contains(page, ">X-API-Key<") || strings.Contains(page, "s3cret-value") {
+		t.Error("the target should list its header name and never its value")
+	}
+	enc, err := services.NewEncryptionService("ui-test-encryption-key-0123456789012", cl.pools.Meta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	targets, err := services.NewScrapeTargetsService(cl.pools.Meta, enc).List(context.Background())
+	if err != nil || len(targets) != 1 || targets[0].AuthHeader != "X-API-Key: s3cret-value" {
+		t.Errorf("stored auth header: %v %+v", err, targets)
 	}
 }
 
