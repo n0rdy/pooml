@@ -179,7 +179,8 @@ func ValidateWebhookBody(tmpl string) error {
 	}
 	if webhookBodyIsJSON(tmpl) && !json.Valid([]byte(body)) {
 		return errors.New("this body starts with { or [, so it is sent as JSON, but it is not valid JSON once the placeholders are filled in. " +
-			"Text placeholders go inside quotes. {{rows}}, {{row_count}} and {{sent_at}} go outside.")
+			"Text placeholders go inside quotes. {{rows}}, {{row_count}} and {{sent_at}} go outside. " +
+			"For plain text, start the body with another character.")
 	}
 	return nil
 }

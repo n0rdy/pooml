@@ -236,7 +236,7 @@ The body is yours to shape to whatever the receiver expects. By default it is th
 }
 ```
 
-A body that starts with `{` is sent as JSON, with the text escaped for you. Anything else is sent as plain text.
+A body that starts with `{` or `[` is sent as JSON, with the text escaped for you. Anything else is sent as plain text.
 Settings lists what each placeholder holds, refuses a body that would break on a real log line, and has a "Send test"
 button that shows what the other end answered.
 

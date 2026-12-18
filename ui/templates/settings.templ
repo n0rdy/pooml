@@ -225,9 +225,9 @@ templ WebhookSection(v WebhookView, csrfToken string) {
 					<textarea name="body" rows="10" wrap="off" spellcheck="false" class="textarea textarea-bordered w-full font-mono text-sm">{ v.Body }</textarea>
 				</label>
 				<p class="text-sm text-ink-muted">
-					A body that starts with <code class="font-mono">{ "{" }</code> goes out as JSON, with the text
-					escaped for you. Anything else goes out as plain text. The body is stored as it is shown here,
-					so a secret belongs in the URL or the header.
+					A body that starts with <code class="font-mono">{ "{" }</code> or <code class="font-mono">[</code> goes
+					out as JSON, with the text escaped for you. Anything else goes out as plain text. The body is
+					stored as it is shown here, so a secret belongs in the URL or the header.
 				</p>
 				<details>
 					<summary class="cursor-pointer text-sm text-ink-muted">What each placeholder holds</summary>

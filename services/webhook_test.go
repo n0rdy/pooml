@@ -125,11 +125,11 @@ func TestValidateWebhookBody(t *testing.T) {
 	}
 
 	refused := map[string]string{
-		`{"text": {{title}}}`:      "valid JSON",  // text placeholder outside quotes
-		`{"text": "{{rows}}"}`:     "valid JSON",  // JSON placeholder inside quotes
-		`[pooml] {{title}}`:        "valid JSON",  // text that opens like JSON
-		`{"text": "{{Title}}"}`:    "{{Title}}",   // names are exact
-		`{"text": "{{}}"}`:         "placeholder", // empty name
+		`{"text": {{title}}}`:      "valid JSON",     // text placeholder outside quotes
+		`{"text": "{{rows}}"}`:     "valid JSON",     // JSON placeholder inside quotes
+		`[pooml] {{title}}`:        "For plain text", // text that opens like JSON is told the way out
+		`{"text": "{{Title}}"}`:    "{{Title}}",      // names are exact
+		`{"text": "{{}}"}`:         "placeholder",    // empty name
 		strings.Repeat("x", 20000): "larger",
 	}
 	for body, want := range refused {

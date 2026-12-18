@@ -851,7 +851,7 @@ func WebhookSection(v WebhookView, csrfToken string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "</code> goes out as JSON, with the text escaped for you. Anything else goes out as plain text. The body is stored as it is shown here, so a secret belongs in the URL or the header.</p><details><summary class=\"cursor-pointer text-sm text-ink-muted\">What each placeholder holds</summary><dl class=\"grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 mt-3 text-sm\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "</code> or <code class=\"font-mono\">[</code> goes out as JSON, with the text escaped for you. Anything else goes out as plain text. The body is stored as it is shown here, so a secret belongs in the URL or the header.</p><details><summary class=\"cursor-pointer text-sm text-ink-muted\">What each placeholder holds</summary><dl class=\"grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 mt-3 text-sm\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
