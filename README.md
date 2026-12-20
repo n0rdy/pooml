@@ -313,9 +313,10 @@ Pooml is open-source, but I do not accept external contributions. This is a pers
 control over the codebase and direction of the project. Also, I don't feel I have enough free time to review and manage
 contributions (if any).
 
-Therefore, please do not open PRs.
+Therefore, please do not open PRs:
 
-If you find any bugs, have questions or suggestions, use the `Discussions` section for that.
+- If you find any bugs - please, use the `Issues` section.
+- If you have questions or suggestions, use the `Discussions` section for that.
 
 Transparency on what to expect:
 
